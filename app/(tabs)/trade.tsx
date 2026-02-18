@@ -11,10 +11,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useApp } from "@/lib/app-context";
-import Colors from "@/constants/colors";
+import { useTheme } from "@/lib/theme-context";
 
 export default function TradeScreen() {
   const { matches, tradeOptions, coins, user } = useApp();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const [selectedMatch, setSelectedMatch] = useState<string | null>(null);
 
@@ -32,29 +33,29 @@ export default function TradeScreen() {
 
   if (!user) {
     return (
-      <View style={styles.container}>
-        <View style={[styles.header, { paddingTop: (insets.top || webTopInset) + 12 }]}>
-          <Text style={styles.headerTitle}>Trade</Text>
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <View style={[styles.header, { backgroundColor: colors.headerBg, paddingTop: (insets.top || webTopInset) + 12 }]}>
+          <Text style={[styles.headerTitle, { color: colors.headerText }]}>Trade</Text>
         </View>
         <View style={styles.emptyState}>
-          <Ionicons name="log-in-outline" size={48} color={Colors.gray300} />
-          <Text style={styles.emptyTitle}>Login Required</Text>
-          <Text style={styles.emptySubtitle}>Go to Profile tab to login and start trading</Text>
+          <Ionicons name="log-in-outline" size={48} color={colors.textTertiary} />
+          <Text style={[styles.emptyTitle, { color: colors.textSecondary }]}>Login Required</Text>
+          <Text style={[styles.emptySubtitle, { color: colors.textTertiary }]}>Go to Profile tab to login and start trading</Text>
         </View>
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <View style={[styles.header, { paddingTop: (insets.top || webTopInset) + 12 }]}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <View style={[styles.header, { backgroundColor: colors.headerBg, paddingTop: (insets.top || webTopInset) + 12 }]}>
         <View>
-          <Text style={styles.headerTitle}>Trade</Text>
-          <Text style={styles.headerSubtitle}>Predict & win virtual coins</Text>
+          <Text style={[styles.headerTitle, { color: colors.headerText }]}>Trade</Text>
+          <Text style={[styles.headerSubtitle, { color: colors.textTertiary }]}>Predict & win virtual coins</Text>
         </View>
         <View style={styles.coinBadge}>
-          <Ionicons name="wallet-outline" size={16} color={Colors.gold} />
-          <Text style={styles.coinText}>{coins.toLocaleString()}</Text>
+          <Ionicons name="wallet-outline" size={16} color={colors.gold} />
+          <Text style={[styles.coinText, { color: colors.gold }]}>{coins.toLocaleString()}</Text>
         </View>
       </View>
 
@@ -69,19 +70,35 @@ export default function TradeScreen() {
           contentContainerStyle={styles.matchFilters}
         >
           <Pressable
-            style={[styles.filterChip, !selectedMatch && styles.filterChipActive]}
+            style={[
+              styles.filterChip,
+              { backgroundColor: colors.cardBg, borderColor: colors.border },
+              !selectedMatch && { backgroundColor: colors.primary, borderColor: colors.primary },
+            ]}
             onPress={() => setSelectedMatch(null)}
           >
-            <Text style={[styles.filterText, !selectedMatch && styles.filterTextActive]}>All Matches</Text>
+            <Text style={[styles.filterText, { color: colors.textSecondary }, !selectedMatch && { color: colors.white }]}>
+              All Matches
+            </Text>
           </Pressable>
           {liveMatches.map((match) => (
             <Pressable
               key={match.id}
-              style={[styles.filterChip, selectedMatch === match.id && styles.filterChipActive]}
+              style={[
+                styles.filterChip,
+                { backgroundColor: colors.cardBg, borderColor: colors.border },
+                selectedMatch === match.id && { backgroundColor: colors.primary, borderColor: colors.primary },
+              ]}
               onPress={() => setSelectedMatch(match.id)}
             >
-              <View style={styles.filterLiveDot} />
-              <Text style={[styles.filterText, selectedMatch === match.id && styles.filterTextActive]}>
+              <View style={[styles.filterLiveDot, { backgroundColor: colors.liveRed }]} />
+              <Text
+                style={[
+                  styles.filterText,
+                  { color: colors.textSecondary },
+                  selectedMatch === match.id && { color: colors.white },
+                ]}
+              >
                 {match.teamA.shortName} vs {match.teamB.shortName}
               </Text>
             </Pressable>
@@ -90,9 +107,11 @@ export default function TradeScreen() {
 
         {filteredOptions.length === 0 ? (
           <View style={styles.emptyState}>
-            <Ionicons name="trending-up-outline" size={48} color={Colors.gray300} />
-            <Text style={styles.emptyTitle}>No Active Trades</Text>
-            <Text style={styles.emptySubtitle}>Trades will appear when matches are live</Text>
+            <Ionicons name="trending-up-outline" size={48} color={colors.textTertiary} />
+            <Text style={[styles.emptyTitle, { color: colors.textSecondary }]}>No Active Trades</Text>
+            <Text style={[styles.emptySubtitle, { color: colors.textTertiary }]}>
+              Trades will appear when matches are live
+            </Text>
           </View>
         ) : (
           filteredOptions.map((option) => {
@@ -100,42 +119,46 @@ export default function TradeScreen() {
             return (
               <Pressable
                 key={option.id}
-                style={({ pressed }) => [styles.tradeCard, pressed && { opacity: 0.95, transform: [{ scale: 0.98 }] }]}
+                style={({ pressed }) => [
+                  styles.tradeCard,
+                  { backgroundColor: colors.cardBg },
+                  pressed && { opacity: 0.95, transform: [{ scale: 0.98 }] },
+                ]}
                 onPress={() => router.push({ pathname: "/trade/[id]", params: { id: option.id } })}
               >
                 <View style={styles.tradeHeader}>
-                  <View style={styles.tradeCategoryBadge}>
-                    <Text style={styles.tradeCategoryText}>{option.category}</Text>
+                  <View style={[styles.tradeCategoryBadge, { backgroundColor: colors.yesBg }]}>
+                    <Text style={[styles.tradeCategoryText, { color: colors.accentDark }]}>{option.category}</Text>
                   </View>
                   {match && (
-                    <Text style={styles.tradeMatch}>
+                    <Text style={[styles.tradeMatch, { color: colors.textTertiary }]}>
                       {match.teamA.shortName} vs {match.teamB.shortName}
                     </Text>
                   )}
                 </View>
 
-                <Text style={styles.tradeQuestion}>{option.question}</Text>
+                <Text style={[styles.tradeQuestion, { color: colors.text }]}>{option.question}</Text>
 
                 <View style={styles.priceRow}>
                   <Pressable
-                    style={[styles.priceButton, styles.yesButton]}
+                    style={[styles.priceButton, { backgroundColor: colors.yesBg }]}
                     onPress={() => router.push({ pathname: "/trade/[id]", params: { id: option.id, side: "yes" } })}
                   >
-                    <Text style={styles.priceLabel}>Yes</Text>
-                    <Text style={styles.yesPrice}>{option.yesPrice.toFixed(1)}</Text>
+                    <Text style={[styles.priceLabel, { color: colors.textSecondary }]}>Yes</Text>
+                    <Text style={[styles.yesPrice, { color: colors.yesGreen }]}>{option.yesPrice.toFixed(1)}</Text>
                   </Pressable>
                   <Pressable
-                    style={[styles.priceButton, styles.noButton]}
+                    style={[styles.priceButton, { backgroundColor: colors.noBg }]}
                     onPress={() => router.push({ pathname: "/trade/[id]", params: { id: option.id, side: "no" } })}
                   >
-                    <Text style={styles.priceLabel}>No</Text>
-                    <Text style={styles.noPrice}>{option.noPrice.toFixed(1)}</Text>
+                    <Text style={[styles.priceLabel, { color: colors.textSecondary }]}>No</Text>
+                    <Text style={[styles.noPrice, { color: colors.noRed }]}>{option.noPrice.toFixed(1)}</Text>
                   </Pressable>
                 </View>
 
                 <View style={styles.volumeRow}>
-                  <Ionicons name="people-outline" size={12} color={Colors.gray400} />
-                  <Text style={styles.volumeText}>
+                  <Ionicons name="people-outline" size={12} color={colors.textTertiary} />
+                  <Text style={[styles.volumeText, { color: colors.textTertiary }]}>
                     {(option.yesQty + option.noQty).toLocaleString()} traders
                   </Text>
                 </View>
@@ -151,10 +174,8 @@ export default function TradeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.offWhite,
   },
   header: {
-    backgroundColor: Colors.primary,
     paddingHorizontal: 20,
     paddingBottom: 16,
     flexDirection: "row",
@@ -164,12 +185,10 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 26,
     fontFamily: "Inter_700Bold",
-    color: Colors.white,
   },
   headerSubtitle: {
     fontSize: 13,
     fontFamily: "Inter_400Regular",
-    color: Colors.gray400,
     marginTop: 2,
   },
   coinBadge: {
@@ -185,7 +204,6 @@ const styles = StyleSheet.create({
   coinText: {
     fontSize: 14,
     fontFamily: "Inter_700Bold",
-    color: Colors.gold,
   },
   scrollView: {
     flex: 1,
@@ -203,34 +221,22 @@ const styles = StyleSheet.create({
   filterChip: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Colors.white,
     borderRadius: 20,
     paddingHorizontal: 14,
     paddingVertical: 8,
     gap: 6,
     borderWidth: 1,
-    borderColor: Colors.gray200,
-  },
-  filterChipActive: {
-    backgroundColor: Colors.primary,
-    borderColor: Colors.primary,
   },
   filterLiveDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: Colors.liveRed,
   },
   filterText: {
     fontSize: 13,
     fontFamily: "Inter_500Medium",
-    color: Colors.gray600,
-  },
-  filterTextActive: {
-    color: Colors.white,
   },
   tradeCard: {
-    backgroundColor: Colors.white,
     borderRadius: 16,
     padding: 16,
     marginBottom: 12,
@@ -247,7 +253,6 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   tradeCategoryBadge: {
-    backgroundColor: "#E8F5E9",
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 3,
@@ -255,18 +260,15 @@ const styles = StyleSheet.create({
   tradeCategoryText: {
     fontSize: 11,
     fontFamily: "Inter_600SemiBold",
-    color: Colors.accentDark,
     letterSpacing: 0.3,
   },
   tradeMatch: {
     fontSize: 12,
     fontFamily: "Inter_500Medium",
-    color: Colors.gray400,
   },
   tradeQuestion: {
     fontSize: 15,
     fontFamily: "Inter_600SemiBold",
-    color: Colors.gray800,
     marginBottom: 14,
     lineHeight: 21,
   },
@@ -284,26 +286,17 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
   },
-  yesButton: {
-    backgroundColor: "#E8F5E9",
-  },
-  noButton: {
-    backgroundColor: "#FFEBEE",
-  },
   priceLabel: {
     fontSize: 13,
     fontFamily: "Inter_500Medium",
-    color: Colors.gray600,
   },
   yesPrice: {
     fontSize: 18,
     fontFamily: "Inter_700Bold",
-    color: Colors.yesGreen,
   },
   noPrice: {
     fontSize: 18,
     fontFamily: "Inter_700Bold",
-    color: Colors.noRed,
   },
   volumeRow: {
     flexDirection: "row",
@@ -313,7 +306,6 @@ const styles = StyleSheet.create({
   volumeText: {
     fontSize: 12,
     fontFamily: "Inter_400Regular",
-    color: Colors.gray400,
   },
   emptyState: {
     flex: 1,
@@ -325,12 +317,10 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 18,
     fontFamily: "Inter_600SemiBold",
-    color: Colors.gray600,
   },
   emptySubtitle: {
     fontSize: 14,
     fontFamily: "Inter_400Regular",
-    color: Colors.gray400,
     textAlign: "center",
     paddingHorizontal: 40,
   },

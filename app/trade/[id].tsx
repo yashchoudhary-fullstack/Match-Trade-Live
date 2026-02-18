@@ -14,11 +14,12 @@ import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { useApp } from "@/lib/app-context";
-import Colors from "@/constants/colors";
+import { useTheme } from "@/lib/theme-context";
 
 export default function TradeDetailScreen() {
   const { id, side: initialSide } = useLocalSearchParams<{ id: string; side?: string }>();
   const { tradeOptions, matches, coins, placeTrade, user } = useApp();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
 
   const option = tradeOptions.find((t) => t.id === id);
@@ -34,12 +35,12 @@ export default function TradeDetailScreen() {
 
   if (!option || !match) {
     return (
-      <View style={styles.container}>
-        <View style={[styles.topBar, { paddingTop: (insets.top || webTopInset) + 8 }]}>
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <View style={[styles.topBar, { backgroundColor: colors.headerBg, paddingTop: (insets.top || webTopInset) + 8 }]}>
           <Pressable onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={24} color={Colors.white} />
+            <Ionicons name="arrow-back" size={24} color={colors.white} />
           </Pressable>
-          <Text style={styles.topBarTitle}>Trade Not Found</Text>
+          <Text style={[styles.topBarTitle, { color: colors.white }]}>Trade Not Found</Text>
           <View style={{ width: 24 }} />
         </View>
       </View>
@@ -48,18 +49,18 @@ export default function TradeDetailScreen() {
 
   if (!user) {
     return (
-      <View style={styles.container}>
-        <View style={[styles.topBar, { paddingTop: (insets.top || webTopInset) + 8 }]}>
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <View style={[styles.topBar, { backgroundColor: colors.headerBg, paddingTop: (insets.top || webTopInset) + 8 }]}>
           <Pressable onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={24} color={Colors.white} />
+            <Ionicons name="arrow-back" size={24} color={colors.white} />
           </Pressable>
-          <Text style={styles.topBarTitle}>Login Required</Text>
+          <Text style={[styles.topBarTitle, { color: colors.white }]}>Login Required</Text>
           <View style={{ width: 24 }} />
         </View>
         <View style={styles.emptyState}>
-          <Ionicons name="log-in-outline" size={48} color={Colors.gray300} />
-          <Text style={styles.emptyTitle}>Login to Trade</Text>
-          <Text style={styles.emptySubtitle}>Go to Profile tab to login first</Text>
+          <Ionicons name="log-in-outline" size={48} color={colors.textTertiary} />
+          <Text style={[styles.emptyTitle, { color: colors.textSecondary }]}>Login to Trade</Text>
+          <Text style={[styles.emptySubtitle, { color: colors.textTertiary }]}>Go to Profile tab to login first</Text>
         </View>
       </View>
     );
@@ -106,15 +107,15 @@ export default function TradeDetailScreen() {
   const quickAmounts = [5, 10, 25, 50, 100];
 
   return (
-    <View style={styles.container}>
-      <View style={[styles.topBar, { paddingTop: (insets.top || webTopInset) + 8 }]}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <View style={[styles.topBar, { backgroundColor: colors.headerBg, paddingTop: (insets.top || webTopInset) + 8 }]}>
         <Pressable onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={24} color={Colors.white} />
+          <Ionicons name="arrow-back" size={24} color={colors.white} />
         </Pressable>
-        <Text style={styles.topBarTitle}>Place Trade</Text>
+        <Text style={[styles.topBarTitle, { color: colors.white }]}>Place Trade</Text>
         <View style={styles.coinBadge}>
-          <Ionicons name="wallet-outline" size={14} color={Colors.gold} />
-          <Text style={styles.coinText}>{coins.toLocaleString()}</Text>
+          <Ionicons name="wallet-outline" size={14} color={colors.gold} />
+          <Text style={[styles.coinText, { color: colors.gold }]}>{coins.toLocaleString()}</Text>
         </View>
       </View>
 
@@ -124,85 +125,93 @@ export default function TradeDetailScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.matchInfo}>
-          <Text style={styles.matchTeams}>
+          <Text style={[styles.matchTeams, { color: colors.textSecondary }]}>
             {match.teamA.shortName} vs {match.teamB.shortName}
           </Text>
-          <View style={styles.matchBadge}>
-            <Text style={styles.matchBadgeText}>{match.matchType}</Text>
+          <View style={[styles.matchBadge, { backgroundColor: colors.borderLight }]}>
+            <Text style={[styles.matchBadgeText, { color: colors.textSecondary }]}>{match.matchType}</Text>
           </View>
         </View>
 
-        <View style={styles.questionCard}>
-          <View style={styles.categoryBadge}>
-            <Text style={styles.categoryText}>{option.category}</Text>
+        <View style={[styles.questionCard, { backgroundColor: colors.cardBg }]}>
+          <View style={[styles.categoryBadge, { backgroundColor: colors.yesBg }]}>
+            <Text style={[styles.categoryText, { color: colors.accentDark }]}>{option.category}</Text>
           </View>
-          <Text style={styles.questionText}>{option.question}</Text>
+          <Text style={[styles.questionText, { color: colors.text }]}>{option.question}</Text>
         </View>
 
         <View style={styles.sideSelector}>
           <Pressable
             style={[
               styles.sideBtn,
-              styles.yesBtn,
-              selectedSide === "yes" && styles.yesBtnActive,
+              { backgroundColor: colors.yesBg, borderColor: colors.yesGreen + "40" },
+              selectedSide === "yes" && { backgroundColor: colors.yesBg, borderColor: colors.yesGreen },
             ]}
             onPress={() => {
               setSelectedSide("yes");
               if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             }}
           >
-            <Text style={[styles.sideBtnLabel, selectedSide === "yes" && styles.sideBtnLabelActive]}>
+            <Text style={[styles.sideBtnLabel, { color: colors.textSecondary }, selectedSide === "yes" && { color: colors.text }]}>
               Yes
             </Text>
-            <Text style={[styles.sideBtnPrice, selectedSide === "yes" && styles.yesPriceActive]}>
+            <Text style={[styles.sideBtnPrice, { color: colors.textTertiary }, selectedSide === "yes" && { color: colors.yesGreen }]}>
               {option.yesPrice.toFixed(1)}
             </Text>
-            <Text style={[styles.sideBtnQty, selectedSide === "yes" && styles.sideBtnQtyActive]}>
+            <Text style={[styles.sideBtnQty, { color: colors.textTertiary }, selectedSide === "yes" && { color: colors.textSecondary }]}>
               {option.yesQty.toLocaleString()} qty
             </Text>
           </Pressable>
           <Pressable
             style={[
               styles.sideBtn,
-              styles.noBtn,
-              selectedSide === "no" && styles.noBtnActive,
+              { backgroundColor: colors.noBg, borderColor: colors.noRed + "40" },
+              selectedSide === "no" && { backgroundColor: colors.noBg, borderColor: colors.noRed },
             ]}
             onPress={() => {
               setSelectedSide("no");
               if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             }}
           >
-            <Text style={[styles.sideBtnLabel, selectedSide === "no" && styles.sideBtnLabelActive]}>
+            <Text style={[styles.sideBtnLabel, { color: colors.textSecondary }, selectedSide === "no" && { color: colors.text }]}>
               No
             </Text>
-            <Text style={[styles.sideBtnPrice, selectedSide === "no" && styles.noPriceActive]}>
+            <Text style={[styles.sideBtnPrice, { color: colors.textTertiary }, selectedSide === "no" && { color: colors.noRed }]}>
               {option.noPrice.toFixed(1)}
             </Text>
-            <Text style={[styles.sideBtnQty, selectedSide === "no" && styles.sideBtnQtyActive]}>
+            <Text style={[styles.sideBtnQty, { color: colors.textTertiary }, selectedSide === "no" && { color: colors.textSecondary }]}>
               {option.noQty.toLocaleString()} qty
             </Text>
           </Pressable>
         </View>
 
         <View style={styles.quantitySection}>
-          <Text style={styles.quantityLabel}>Quantity</Text>
+          <Text style={[styles.quantityLabel, { color: colors.text }]}>Quantity</Text>
           <TextInput
-            style={styles.quantityInput}
+            style={[styles.quantityInput, { backgroundColor: colors.cardBg, color: colors.text, borderColor: colors.border }]}
             value={quantity}
             onChangeText={setQuantity}
             keyboardType="number-pad"
             placeholder="Enter quantity"
-            placeholderTextColor={Colors.gray400}
+            placeholderTextColor={colors.textTertiary}
           />
 
           <View style={styles.quickAmounts}>
             {quickAmounts.map((amt) => (
               <Pressable
                 key={amt}
-                style={[styles.quickBtn, quantity === amt.toString() && styles.quickBtnActive]}
+                style={[
+                  styles.quickBtn,
+                  { backgroundColor: colors.tabBg },
+                  quantity === amt.toString() && { backgroundColor: colors.primary },
+                ]}
                 onPress={() => setQuantity(amt.toString())}
               >
-                <Text style={[styles.quickBtnText, quantity === amt.toString() && styles.quickBtnTextActive]}>
+                <Text style={[
+                  styles.quickBtnText,
+                  { color: colors.textSecondary },
+                  quantity === amt.toString() && { color: colors.white },
+                ]}>
                   {amt}
                 </Text>
               </Pressable>
@@ -210,30 +219,30 @@ export default function TradeDetailScreen() {
           </View>
         </View>
 
-        <View style={styles.summaryCard}>
-          <Text style={styles.summaryTitle}>Order Summary</Text>
+        <View style={[styles.summaryCard, { backgroundColor: colors.cardBg }]}>
+          <Text style={[styles.summaryTitle, { color: colors.text }]}>Order Summary</Text>
 
           <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Price per unit</Text>
-            <Text style={styles.summaryValue}>{price.toFixed(1)}</Text>
+            <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>Price per unit</Text>
+            <Text style={[styles.summaryValue, { color: colors.text }]}>{price.toFixed(1)}</Text>
           </View>
           <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Quantity</Text>
-            <Text style={styles.summaryValue}>{qty}</Text>
+            <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>Quantity</Text>
+            <Text style={[styles.summaryValue, { color: colors.text }]}>{qty}</Text>
           </View>
-          <View style={[styles.summaryRow, styles.summaryRowHighlight]}>
-            <Text style={styles.summaryLabelBold}>Total Investment</Text>
-            <Text style={styles.summaryValueBold}>{totalCost.toLocaleString()} coins</Text>
+          <View style={[styles.summaryRow, styles.summaryRowHighlight, { backgroundColor: colors.surfaceHover }]}>
+            <Text style={[styles.summaryLabelBold, { color: colors.text }]}>Total Investment</Text>
+            <Text style={[styles.summaryValueBold, { color: colors.text }]}>{totalCost.toLocaleString()} coins</Text>
           </View>
           <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Potential Return</Text>
-            <Text style={[styles.summaryValue, { color: Colors.accent }]}>
+            <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>Potential Return</Text>
+            <Text style={[styles.summaryValue, { color: colors.accent }]}>
               {potentialReturn.toLocaleString()} coins
             </Text>
           </View>
           <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Potential Profit</Text>
-            <Text style={[styles.summaryValue, { color: profit > 0 ? Colors.accent : Colors.liveRed }]}>
+            <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>Potential Profit</Text>
+            <Text style={[styles.summaryValue, { color: profit > 0 ? colors.accent : colors.liveRed }]}>
               {profit > 0 ? "+" : ""}{profit.toLocaleString()} coins
             </Text>
           </View>
@@ -242,14 +251,14 @@ export default function TradeDetailScreen() {
         <Pressable
           style={({ pressed }) => [
             styles.placeButton,
-            selectedSide === "yes" ? styles.placeYesButton : styles.placeNoButton,
+            { backgroundColor: selectedSide === "yes" ? colors.yesGreen : colors.noRed },
             pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
             (isPlacing || qty <= 0 || totalCost > coins) && { opacity: 0.5 },
           ]}
           onPress={handlePlaceTrade}
           disabled={isPlacing || qty <= 0 || totalCost > coins}
         >
-          <Text style={styles.placeButtonText}>
+          <Text style={[styles.placeButtonText, { color: colors.white }]}>
             {isPlacing
               ? "Placing Trade..."
               : totalCost > coins
@@ -258,7 +267,7 @@ export default function TradeDetailScreen() {
           </Text>
         </Pressable>
 
-        <Text style={styles.disclaimer}>
+        <Text style={[styles.disclaimer, { color: colors.textTertiary }]}>
           This is a virtual trading platform. No real money is involved.
           Coins are for entertainment purposes only.
         </Text>
@@ -270,10 +279,8 @@ export default function TradeDetailScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.offWhite,
   },
   topBar: {
-    backgroundColor: Colors.primary,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -283,7 +290,6 @@ const styles = StyleSheet.create({
   topBarTitle: {
     fontSize: 17,
     fontFamily: "Inter_700Bold",
-    color: Colors.white,
   },
   coinBadge: {
     flexDirection: "row",
@@ -297,7 +303,6 @@ const styles = StyleSheet.create({
   coinText: {
     fontSize: 12,
     fontFamily: "Inter_700Bold",
-    color: Colors.gold,
   },
   scrollView: {
     flex: 1,
@@ -315,10 +320,8 @@ const styles = StyleSheet.create({
   matchTeams: {
     fontSize: 14,
     fontFamily: "Inter_600SemiBold",
-    color: Colors.gray600,
   },
   matchBadge: {
-    backgroundColor: Colors.gray100,
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 3,
@@ -326,10 +329,8 @@ const styles = StyleSheet.create({
   matchBadgeText: {
     fontSize: 11,
     fontFamily: "Inter_600SemiBold",
-    color: Colors.gray500,
   },
   questionCard: {
-    backgroundColor: Colors.white,
     borderRadius: 16,
     padding: 18,
     marginBottom: 16,
@@ -340,7 +341,6 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   categoryBadge: {
-    backgroundColor: "#E8F5E9",
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -350,12 +350,10 @@ const styles = StyleSheet.create({
   categoryText: {
     fontSize: 11,
     fontFamily: "Inter_600SemiBold",
-    color: Colors.accentDark,
   },
   questionText: {
     fontSize: 18,
     fontFamily: "Inter_700Bold",
-    color: Colors.gray800,
     lineHeight: 26,
   },
   sideSelector: {
@@ -371,48 +369,17 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     gap: 4,
   },
-  yesBtn: {
-    backgroundColor: "#F0FFF4",
-    borderColor: "#C8E6C9",
-  },
-  yesBtnActive: {
-    backgroundColor: "#E8F5E9",
-    borderColor: Colors.yesGreen,
-  },
-  noBtn: {
-    backgroundColor: "#FFF5F5",
-    borderColor: "#FFCDD2",
-  },
-  noBtnActive: {
-    backgroundColor: "#FFEBEE",
-    borderColor: Colors.noRed,
-  },
   sideBtnLabel: {
     fontSize: 14,
     fontFamily: "Inter_600SemiBold",
-    color: Colors.gray500,
-  },
-  sideBtnLabelActive: {
-    color: Colors.gray800,
   },
   sideBtnPrice: {
     fontSize: 28,
     fontFamily: "Inter_700Bold",
-    color: Colors.gray400,
-  },
-  yesPriceActive: {
-    color: Colors.yesGreen,
-  },
-  noPriceActive: {
-    color: Colors.noRed,
   },
   sideBtnQty: {
     fontSize: 11,
     fontFamily: "Inter_400Regular",
-    color: Colors.gray400,
-  },
-  sideBtnQtyActive: {
-    color: Colors.gray600,
   },
   quantitySection: {
     marginBottom: 20,
@@ -420,19 +387,15 @@ const styles = StyleSheet.create({
   quantityLabel: {
     fontSize: 14,
     fontFamily: "Inter_600SemiBold",
-    color: Colors.gray700,
     marginBottom: 8,
   },
   quantityInput: {
-    backgroundColor: Colors.white,
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 14,
     fontSize: 18,
     fontFamily: "Inter_600SemiBold",
-    color: Colors.gray800,
     borderWidth: 1,
-    borderColor: Colors.gray200,
     textAlign: "center",
     marginBottom: 12,
   },
@@ -444,22 +407,13 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 10,
     borderRadius: 10,
-    backgroundColor: Colors.gray100,
     alignItems: "center",
-  },
-  quickBtnActive: {
-    backgroundColor: Colors.primary,
   },
   quickBtnText: {
     fontSize: 14,
     fontFamily: "Inter_600SemiBold",
-    color: Colors.gray600,
-  },
-  quickBtnTextActive: {
-    color: Colors.white,
   },
   summaryCard: {
-    backgroundColor: Colors.white,
     borderRadius: 16,
     padding: 18,
     marginBottom: 20,
@@ -472,7 +426,6 @@ const styles = StyleSheet.create({
   summaryTitle: {
     fontSize: 15,
     fontFamily: "Inter_700Bold",
-    color: Colors.gray800,
     marginBottom: 14,
   },
   summaryRow: {
@@ -482,7 +435,6 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   summaryRowHighlight: {
-    backgroundColor: Colors.gray50,
     borderRadius: 8,
     paddingHorizontal: 10,
     marginHorizontal: -10,
@@ -491,22 +443,18 @@ const styles = StyleSheet.create({
   summaryLabel: {
     fontSize: 14,
     fontFamily: "Inter_400Regular",
-    color: Colors.gray500,
   },
   summaryValue: {
     fontSize: 14,
     fontFamily: "Inter_600SemiBold",
-    color: Colors.gray700,
   },
   summaryLabelBold: {
     fontSize: 14,
     fontFamily: "Inter_600SemiBold",
-    color: Colors.gray800,
   },
   summaryValueBold: {
     fontSize: 16,
     fontFamily: "Inter_700Bold",
-    color: Colors.gray800,
   },
   placeButton: {
     borderRadius: 16,
@@ -514,21 +462,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 16,
   },
-  placeYesButton: {
-    backgroundColor: Colors.yesGreen,
-  },
-  placeNoButton: {
-    backgroundColor: Colors.noRed,
-  },
   placeButtonText: {
     fontSize: 16,
     fontFamily: "Inter_700Bold",
-    color: Colors.white,
   },
   disclaimer: {
     fontSize: 11,
     fontFamily: "Inter_400Regular",
-    color: Colors.gray400,
     textAlign: "center",
     lineHeight: 16,
     marginBottom: 20,
@@ -542,11 +482,9 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 18,
     fontFamily: "Inter_600SemiBold",
-    color: Colors.gray600,
   },
   emptySubtitle: {
     fontSize: 14,
     fontFamily: "Inter_400Regular",
-    color: Colors.gray400,
   },
 });

@@ -8,15 +8,17 @@ import {
   TextInput,
   Alert,
   Platform,
+  Switch,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useApp } from "@/lib/app-context";
-import Colors from "@/constants/colors";
+import { useTheme } from "@/lib/theme-context";
 
 export default function ProfileScreen() {
   const { user, coins, userTrades, login, logout, earnCoins } = useApp();
+  const { colors, isDark, toggleTheme } = useTheme();
   const insets = useSafeAreaInsets();
   const [username, setUsername] = useState("");
   const [isLoggingIn, setIsLoggingIn] = useState(false);
@@ -63,24 +65,24 @@ export default function ProfileScreen() {
 
   if (!user) {
     return (
-      <View style={styles.container}>
-        <View style={[styles.loginContainer, { paddingTop: (insets.top || webTopInset) + 40 }]}>
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <View style={[styles.loginContainer, { backgroundColor: colors.headerBg, paddingTop: (insets.top || webTopInset) + 40 }]}>
           <View style={styles.loginHeader}>
-            <View style={styles.logoCircle}>
-              <MaterialCommunityIcons name="cricket" size={40} color={Colors.white} />
+            <View style={[styles.logoCircle, { backgroundColor: colors.accent }]}>
+              <MaterialCommunityIcons name="cricket" size={40} color={colors.white} />
             </View>
-            <Text style={styles.loginTitle}>CrickTrade</Text>
-            <Text style={styles.loginSubtitle}>
+            <Text style={[styles.loginTitle, { color: colors.headerText }]}>CrickTrade</Text>
+            <Text style={[styles.loginSubtitle, { color: colors.textTertiary }]}>
               Predict cricket outcomes & win virtual coins
             </Text>
           </View>
 
           <View style={styles.loginForm}>
-            <Text style={styles.inputLabel}>Choose a username</Text>
+            <Text style={[styles.inputLabel, { color: colors.textTertiary }]}>Choose a username</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, { backgroundColor: colors.primaryLight, color: colors.headerText, borderColor: "rgba(255,255,255,0.1)" }]}
               placeholder="Enter username"
-              placeholderTextColor={Colors.gray400}
+              placeholderTextColor={colors.textTertiary}
               value={username}
               onChangeText={setUsername}
               autoCapitalize="none"
@@ -91,21 +93,22 @@ export default function ProfileScreen() {
             <Pressable
               style={({ pressed }) => [
                 styles.loginButton,
+                { backgroundColor: colors.accent },
                 pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
                 isLoggingIn && { opacity: 0.7 },
               ]}
               onPress={handleLogin}
               disabled={isLoggingIn || !username.trim()}
             >
-              <Text style={styles.loginButtonText}>
+              <Text style={[styles.loginButtonText, { color: colors.white }]}>
                 {isLoggingIn ? "Creating Account..." : "Get Started"}
               </Text>
-              {!isLoggingIn && <Ionicons name="arrow-forward" size={20} color={Colors.white} />}
+              {!isLoggingIn && <Ionicons name="arrow-forward" size={20} color={colors.white} />}
             </Pressable>
 
             <View style={styles.bonusInfo}>
-              <Ionicons name="gift-outline" size={20} color={Colors.gold} />
-              <Text style={styles.bonusText}>
+              <Ionicons name="gift-outline" size={20} color={colors.gold} />
+              <Text style={[styles.bonusText, { color: colors.goldLight }]}>
                 Get 1,00,000 virtual coins on signup!
               </Text>
             </View>
@@ -120,9 +123,9 @@ export default function ProfileScreen() {
   const totalTrades = userTrades.length;
 
   return (
-    <View style={styles.container}>
-      <View style={[styles.header, { paddingTop: (insets.top || webTopInset) + 12 }]}>
-        <Text style={styles.headerTitle}>Profile</Text>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <View style={[styles.header, { backgroundColor: colors.headerBg, paddingTop: (insets.top || webTopInset) + 12 }]}>
+        <Text style={[styles.headerTitle, { color: colors.headerText }]}>Profile</Text>
       </View>
 
       <ScrollView
@@ -130,80 +133,101 @@ export default function ProfileScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingBottom: 100 }]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.profileCard}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>
+        <View style={[styles.profileCard, { backgroundColor: colors.cardBg }]}>
+          <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
+            <Text style={[styles.avatarText, { color: colors.white }]}>
               {user.username.charAt(0).toUpperCase()}
             </Text>
           </View>
-          <Text style={styles.userName}>{user.username}</Text>
-          <Text style={styles.joinDate}>
+          <Text style={[styles.userName, { color: colors.text }]}>{user.username}</Text>
+          <Text style={[styles.joinDate, { color: colors.textTertiary }]}>
             Joined {new Date(user.createdAt).toLocaleDateString([], { month: "long", year: "numeric" })}
           </Text>
         </View>
 
-        <View style={styles.walletCard}>
+        <View style={[styles.walletCard, { backgroundColor: colors.primary }]}>
           <View style={styles.walletHeader}>
-            <Ionicons name="wallet" size={24} color={Colors.gold} />
-            <Text style={styles.walletTitle}>Virtual Wallet</Text>
+            <Ionicons name="wallet" size={24} color={colors.gold} />
+            <Text style={[styles.walletTitle, { color: colors.textTertiary }]}>Virtual Wallet</Text>
           </View>
-          <Text style={styles.walletBalance}>{coins.toLocaleString()}</Text>
-          <Text style={styles.walletLabel}>Virtual Coins</Text>
+          <Text style={[styles.walletBalance, { color: colors.white }]}>{coins.toLocaleString()}</Text>
+          <Text style={[styles.walletLabel, { color: colors.textTertiary }]}>Virtual Coins</Text>
 
           <Pressable
             style={({ pressed }) => [
               styles.earnButton,
+              { backgroundColor: colors.accent },
               pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
               showAdReward && { opacity: 0.7 },
             ]}
             onPress={handleEarnCoins}
             disabled={showAdReward}
           >
-            <Ionicons name="play-circle" size={20} color={Colors.white} />
-            <Text style={styles.earnButtonText}>
+            <Ionicons name="play-circle" size={20} color={colors.white} />
+            <Text style={[styles.earnButtonText, { color: colors.white }]}>
               {showAdReward ? "Earning coins..." : "Watch Ad to Earn 5,000 Coins"}
             </Text>
           </Pressable>
         </View>
 
         <View style={styles.statsGrid}>
-          <View style={styles.gridItem}>
-            <Text style={styles.gridValue}>{totalTrades}</Text>
-            <Text style={styles.gridLabel}>Total Trades</Text>
+          <View style={[styles.gridItem, { backgroundColor: colors.cardBg }]}>
+            <Text style={[styles.gridValue, { color: colors.text }]}>{totalTrades}</Text>
+            <Text style={[styles.gridLabel, { color: colors.textTertiary }]}>Total Trades</Text>
           </View>
-          <View style={styles.gridItem}>
-            <Text style={styles.gridValue}>{activeTrades}</Text>
-            <Text style={styles.gridLabel}>Active</Text>
+          <View style={[styles.gridItem, { backgroundColor: colors.cardBg }]}>
+            <Text style={[styles.gridValue, { color: colors.text }]}>{activeTrades}</Text>
+            <Text style={[styles.gridLabel, { color: colors.textTertiary }]}>Active</Text>
           </View>
-          <View style={styles.gridItem}>
-            <Text style={[styles.gridValue, { color: Colors.accent }]}>{wonTrades}</Text>
-            <Text style={styles.gridLabel}>Won</Text>
+          <View style={[styles.gridItem, { backgroundColor: colors.cardBg }]}>
+            <Text style={[styles.gridValue, { color: colors.accent }]}>{wonTrades}</Text>
+            <Text style={[styles.gridLabel, { color: colors.textTertiary }]}>Won</Text>
           </View>
         </View>
 
-        <View style={styles.menuSection}>
-          <Pressable style={styles.menuItem}>
-            <View style={[styles.menuIcon, { backgroundColor: "#E3F2FD" }]}>
-              <Ionicons name="help-circle-outline" size={20} color={Colors.blue} />
+        <View style={[styles.menuSection, { backgroundColor: colors.cardBg }]}>
+          <View style={[styles.menuItem, { borderBottomColor: colors.borderLight }]}>
+            <View style={[styles.menuIcon, { backgroundColor: isDark ? "rgba(66,165,245,0.15)" : "#E3F2FD" }]}>
+              <Ionicons name={isDark ? "moon" : "sunny"} size={20} color={isDark ? colors.blue : "#F9A825"} />
             </View>
-            <Text style={styles.menuText}>How It Works</Text>
-            <Ionicons name="chevron-forward" size={18} color={Colors.gray300} />
+            <Text style={[styles.menuText, { color: colors.text }]}>
+              {isDark ? "Dark Mode" : "Light Mode"}
+            </Text>
+            <Switch
+              value={isDark}
+              onValueChange={() => {
+                toggleTheme();
+                if (Platform.OS !== "web") {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                }
+              }}
+              trackColor={{ false: "#D1D5DB", true: colors.accent }}
+              thumbColor={colors.white}
+            />
+          </View>
+
+          <Pressable style={[styles.menuItem, { borderBottomColor: colors.borderLight }]}>
+            <View style={[styles.menuIcon, { backgroundColor: isDark ? "rgba(66,165,245,0.15)" : "#E3F2FD" }]}>
+              <Ionicons name="help-circle-outline" size={20} color={colors.blue} />
+            </View>
+            <Text style={[styles.menuText, { color: colors.text }]}>How It Works</Text>
+            <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
           </Pressable>
 
-          <Pressable style={styles.menuItem}>
-            <View style={[styles.menuIcon, { backgroundColor: "#FFF3E0" }]}>
-              <Ionicons name="information-circle-outline" size={20} color={Colors.gold} />
+          <Pressable style={[styles.menuItem, { borderBottomColor: colors.borderLight }]}>
+            <View style={[styles.menuIcon, { backgroundColor: isDark ? "rgba(255,179,0,0.15)" : "#FFF3E0" }]}>
+              <Ionicons name="information-circle-outline" size={20} color={colors.gold} />
             </View>
-            <Text style={styles.menuText}>About CrickTrade</Text>
-            <Ionicons name="chevron-forward" size={18} color={Colors.gray300} />
+            <Text style={[styles.menuText, { color: colors.text }]}>About CrickTrade</Text>
+            <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
           </Pressable>
 
           <Pressable style={[styles.menuItem, styles.menuItemLast]} onPress={handleLogout}>
-            <View style={[styles.menuIcon, { backgroundColor: "#FFEBEE" }]}>
-              <Ionicons name="log-out-outline" size={20} color={Colors.liveRed} />
+            <View style={[styles.menuIcon, { backgroundColor: isDark ? "rgba(255,82,82,0.15)" : "#FFEBEE" }]}>
+              <Ionicons name="log-out-outline" size={20} color={colors.liveRed} />
             </View>
-            <Text style={[styles.menuText, { color: Colors.liveRed }]}>Logout</Text>
-            <Ionicons name="chevron-forward" size={18} color={Colors.gray300} />
+            <Text style={[styles.menuText, { color: colors.liveRed }]}>Logout</Text>
+            <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
           </Pressable>
         </View>
       </ScrollView>
@@ -214,11 +238,9 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.offWhite,
   },
   loginContainer: {
     flex: 1,
-    backgroundColor: Colors.primary,
     paddingHorizontal: 24,
   },
   loginHeader: {
@@ -229,7 +251,6 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: Colors.accent,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 20,
@@ -237,13 +258,11 @@ const styles = StyleSheet.create({
   loginTitle: {
     fontSize: 32,
     fontFamily: "Inter_700Bold",
-    color: Colors.white,
     marginBottom: 8,
   },
   loginSubtitle: {
     fontSize: 15,
     fontFamily: "Inter_400Regular",
-    color: Colors.gray400,
     textAlign: "center",
     lineHeight: 22,
   },
@@ -253,21 +272,16 @@ const styles = StyleSheet.create({
   inputLabel: {
     fontSize: 14,
     fontFamily: "Inter_500Medium",
-    color: Colors.gray400,
   },
   input: {
-    backgroundColor: Colors.primaryLight,
     borderRadius: 14,
     paddingHorizontal: 18,
     paddingVertical: 16,
     fontSize: 16,
     fontFamily: "Inter_500Medium",
-    color: Colors.white,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
   },
   loginButton: {
-    backgroundColor: Colors.accent,
     borderRadius: 14,
     paddingVertical: 16,
     flexDirection: "row",
@@ -279,7 +293,6 @@ const styles = StyleSheet.create({
   loginButtonText: {
     fontSize: 16,
     fontFamily: "Inter_600SemiBold",
-    color: Colors.white,
   },
   bonusInfo: {
     flexDirection: "row",
@@ -295,17 +308,14 @@ const styles = StyleSheet.create({
   bonusText: {
     fontSize: 14,
     fontFamily: "Inter_500Medium",
-    color: Colors.goldLight,
   },
   header: {
-    backgroundColor: Colors.primary,
     paddingHorizontal: 20,
     paddingBottom: 16,
   },
   headerTitle: {
     fontSize: 26,
     fontFamily: "Inter_700Bold",
-    color: Colors.white,
   },
   scrollView: {
     flex: 1,
@@ -315,7 +325,6 @@ const styles = StyleSheet.create({
     paddingTop: 16,
   },
   profileCard: {
-    backgroundColor: Colors.white,
     borderRadius: 18,
     padding: 24,
     alignItems: "center",
@@ -330,7 +339,6 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: Colors.primary,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 12,
@@ -338,21 +346,17 @@ const styles = StyleSheet.create({
   avatarText: {
     fontSize: 26,
     fontFamily: "Inter_700Bold",
-    color: Colors.white,
   },
   userName: {
     fontSize: 20,
     fontFamily: "Inter_700Bold",
-    color: Colors.gray800,
   },
   joinDate: {
     fontSize: 13,
     fontFamily: "Inter_400Regular",
-    color: Colors.gray400,
     marginTop: 4,
   },
   walletCard: {
-    backgroundColor: Colors.primary,
     borderRadius: 18,
     padding: 24,
     marginBottom: 16,
@@ -366,22 +370,18 @@ const styles = StyleSheet.create({
   walletTitle: {
     fontSize: 16,
     fontFamily: "Inter_600SemiBold",
-    color: Colors.gray400,
   },
   walletBalance: {
     fontSize: 36,
     fontFamily: "Inter_700Bold",
-    color: Colors.white,
   },
   walletLabel: {
     fontSize: 14,
     fontFamily: "Inter_400Regular",
-    color: Colors.gray400,
     marginTop: 2,
     marginBottom: 20,
   },
   earnButton: {
-    backgroundColor: Colors.accent,
     borderRadius: 14,
     paddingVertical: 14,
     flexDirection: "row",
@@ -392,7 +392,6 @@ const styles = StyleSheet.create({
   earnButtonText: {
     fontSize: 14,
     fontFamily: "Inter_600SemiBold",
-    color: Colors.white,
   },
   statsGrid: {
     flexDirection: "row",
@@ -401,7 +400,6 @@ const styles = StyleSheet.create({
   },
   gridItem: {
     flex: 1,
-    backgroundColor: Colors.white,
     borderRadius: 14,
     padding: 16,
     alignItems: "center",
@@ -415,15 +413,12 @@ const styles = StyleSheet.create({
   gridValue: {
     fontSize: 20,
     fontFamily: "Inter_700Bold",
-    color: Colors.gray800,
   },
   gridLabel: {
     fontSize: 12,
     fontFamily: "Inter_400Regular",
-    color: Colors.gray400,
   },
   menuSection: {
-    backgroundColor: Colors.white,
     borderRadius: 16,
     overflow: "hidden",
     shadowColor: "#000",
@@ -439,7 +434,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     gap: 14,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.gray100,
   },
   menuItemLast: {
     borderBottomWidth: 0,
@@ -455,6 +449,5 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     fontFamily: "Inter_500Medium",
-    color: Colors.gray700,
   },
 });

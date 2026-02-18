@@ -10,12 +10,13 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useApp } from "@/lib/app-context";
-import Colors from "@/constants/colors";
+import { useTheme } from "@/lib/theme-context";
 
 type TabType = "active" | "completed";
 
 export default function PortfolioScreen() {
   const { userTrades, coins, user } = useApp();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<TabType>("active");
 
@@ -33,26 +34,28 @@ export default function PortfolioScreen() {
 
   if (!user) {
     return (
-      <View style={styles.container}>
-        <View style={[styles.header, { paddingTop: (insets.top || webTopInset) + 12 }]}>
-          <Text style={styles.headerTitle}>Portfolio</Text>
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <View style={[styles.header, { backgroundColor: colors.headerBg, paddingTop: (insets.top || webTopInset) + 12 }]}>
+          <Text style={[styles.headerTitle, { color: colors.headerText }]}>Portfolio</Text>
         </View>
         <View style={styles.emptyState}>
-          <Ionicons name="log-in-outline" size={48} color={Colors.gray300} />
-          <Text style={styles.emptyTitle}>Login Required</Text>
-          <Text style={styles.emptySubtitle}>Go to Profile tab to login and start trading</Text>
+          <Ionicons name="log-in-outline" size={48} color={colors.textTertiary} />
+          <Text style={[styles.emptyTitle, { color: colors.textSecondary }]}>Login Required</Text>
+          <Text style={[styles.emptySubtitle, { color: colors.textTertiary }]}>
+            Go to Profile tab to login and start trading
+          </Text>
         </View>
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <View style={[styles.header, { paddingTop: (insets.top || webTopInset) + 12 }]}>
-        <Text style={styles.headerTitle}>Portfolio</Text>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <View style={[styles.header, { backgroundColor: colors.headerBg, paddingTop: (insets.top || webTopInset) + 12 }]}>
+        <Text style={[styles.headerTitle, { color: colors.headerText }]}>Portfolio</Text>
         <View style={styles.coinBadge}>
-          <Ionicons name="wallet-outline" size={16} color={Colors.gold} />
-          <Text style={styles.coinText}>{coins.toLocaleString()}</Text>
+          <Ionicons name="wallet-outline" size={16} color={colors.gold} />
+          <Text style={[styles.coinText, { color: colors.gold }]}>{coins.toLocaleString()}</Text>
         </View>
       </View>
 
@@ -62,37 +65,37 @@ export default function PortfolioScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.statsRow}>
-          <View style={styles.statCard}>
-            <Ionicons name="trending-up" size={20} color={Colors.accent} />
-            <Text style={styles.statValue}>{totalInvested.toLocaleString()}</Text>
-            <Text style={styles.statLabel}>Invested</Text>
+          <View style={[styles.statCard, { backgroundColor: colors.cardBg }]}>
+            <Ionicons name="trending-up" size={20} color={colors.accent} />
+            <Text style={[styles.statValue, { color: colors.text }]}>{totalInvested.toLocaleString()}</Text>
+            <Text style={[styles.statLabel, { color: colors.textTertiary }]}>Invested</Text>
           </View>
-          <View style={styles.statCard}>
-            <Ionicons name="trophy-outline" size={20} color={Colors.gold} />
-            <Text style={styles.statValue}>{totalWon.toLocaleString()}</Text>
-            <Text style={styles.statLabel}>Won</Text>
+          <View style={[styles.statCard, { backgroundColor: colors.cardBg }]}>
+            <Ionicons name="trophy-outline" size={20} color={colors.gold} />
+            <Text style={[styles.statValue, { color: colors.text }]}>{totalWon.toLocaleString()}</Text>
+            <Text style={[styles.statLabel, { color: colors.textTertiary }]}>Won</Text>
           </View>
-          <View style={styles.statCard}>
-            <Ionicons name="layers-outline" size={20} color={Colors.blue} />
-            <Text style={styles.statValue}>{activeTrades.length}</Text>
-            <Text style={styles.statLabel}>Active</Text>
+          <View style={[styles.statCard, { backgroundColor: colors.cardBg }]}>
+            <Ionicons name="layers-outline" size={20} color={colors.blue} />
+            <Text style={[styles.statValue, { color: colors.text }]}>{activeTrades.length}</Text>
+            <Text style={[styles.statLabel, { color: colors.textTertiary }]}>Active</Text>
           </View>
         </View>
 
-        <View style={styles.tabRow}>
+        <View style={[styles.tabRow, { backgroundColor: colors.tabBg }]}>
           <Pressable
-            style={[styles.tab, activeTab === "active" && styles.tabActive]}
+            style={[styles.tab, activeTab === "active" && [styles.tabActive, { backgroundColor: colors.tabActiveBg }]]}
             onPress={() => setActiveTab("active")}
           >
-            <Text style={[styles.tabText, activeTab === "active" && styles.tabTextActive]}>
+            <Text style={[styles.tabText, { color: colors.textTertiary }, activeTab === "active" && { color: colors.accent, fontFamily: "Inter_600SemiBold" as const }]}>
               Active ({activeTrades.length})
             </Text>
           </Pressable>
           <Pressable
-            style={[styles.tab, activeTab === "completed" && styles.tabActive]}
+            style={[styles.tab, activeTab === "completed" && [styles.tabActive, { backgroundColor: colors.tabActiveBg }]]}
             onPress={() => setActiveTab("completed")}
           >
-            <Text style={[styles.tabText, activeTab === "completed" && styles.tabTextActive]}>
+            <Text style={[styles.tabText, { color: colors.textTertiary }, activeTab === "completed" && { color: colors.accent, fontFamily: "Inter_600SemiBold" as const }]}>
               Completed ({completedTrades.length})
             </Text>
           </Pressable>
@@ -103,12 +106,12 @@ export default function PortfolioScreen() {
             <Ionicons
               name={activeTab === "active" ? "document-outline" : "time-outline"}
               size={48}
-              color={Colors.gray300}
+              color={colors.textTertiary}
             />
-            <Text style={styles.emptyTitle}>
+            <Text style={[styles.emptyTitle, { color: colors.textSecondary }]}>
               {activeTab === "active" ? "No Active Trades" : "No Completed Trades"}
             </Text>
-            <Text style={styles.emptySubtitle}>
+            <Text style={[styles.emptySubtitle, { color: colors.textTertiary }]}>
               {activeTab === "active"
                 ? "Place your first trade from the Trade tab"
                 : "Your completed trades will appear here"}
@@ -116,74 +119,59 @@ export default function PortfolioScreen() {
           </View>
         ) : (
           displayTrades.map((trade) => (
-            <View key={trade.id} style={styles.tradeCard}>
+            <View key={trade.id} style={[styles.tradeCard, { backgroundColor: colors.cardBg }]}>
               <View style={styles.tradeCardHeader}>
-                <View
-                  style={[
-                    styles.sideBadge,
-                    trade.side === "yes" ? styles.yesBadge : styles.noBadge,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.sideText,
-                      trade.side === "yes" ? styles.yesText : styles.noText,
-                    ]}
-                  >
+                <View style={[styles.sideBadge, trade.side === "yes" ? { backgroundColor: colors.yesBg } : { backgroundColor: colors.noBg }]}>
+                  <Text style={[styles.sideText, trade.side === "yes" ? { color: colors.yesGreen } : { color: colors.noRed }]}>
                     {trade.side.toUpperCase()}
                   </Text>
                 </View>
                 {trade.status === "won" && (
                   <View style={styles.wonBadge}>
-                    <Ionicons name="checkmark-circle" size={14} color={Colors.accent} />
-                    <Text style={styles.wonText}>Won</Text>
+                    <Ionicons name="checkmark-circle" size={14} color={colors.accent} />
+                    <Text style={[styles.wonText, { color: colors.accent }]}>Won</Text>
                   </View>
                 )}
                 {trade.status === "lost" && (
                   <View style={styles.lostBadge}>
-                    <Ionicons name="close-circle" size={14} color={Colors.liveRed} />
-                    <Text style={styles.lostText}>Lost</Text>
+                    <Ionicons name="close-circle" size={14} color={colors.liveRed} />
+                    <Text style={[styles.lostText, { color: colors.liveRed }]}>Lost</Text>
                   </View>
                 )}
                 {trade.status === "active" && (
                   <View style={styles.activeBadge}>
-                    <View style={styles.activeDot} />
-                    <Text style={styles.activeText}>Active</Text>
+                    <View style={[styles.activeDot, { backgroundColor: colors.blue }]} />
+                    <Text style={[styles.activeText, { color: colors.blue }]}>Active</Text>
                   </View>
                 )}
               </View>
 
-              <Text style={styles.tradeQuestion}>{trade.question}</Text>
+              <Text style={[styles.tradeQuestion, { color: colors.text }]}>{trade.question}</Text>
 
               <View style={styles.tradeDetails}>
                 <View style={styles.detailItem}>
-                  <Text style={styles.detailLabel}>Qty</Text>
-                  <Text style={styles.detailValue}>{trade.quantity}</Text>
+                  <Text style={[styles.detailLabel, { color: colors.textTertiary }]}>Qty</Text>
+                  <Text style={[styles.detailValue, { color: colors.text }]}>{trade.quantity}</Text>
                 </View>
                 <View style={styles.detailItem}>
-                  <Text style={styles.detailLabel}>Price</Text>
-                  <Text style={styles.detailValue}>{trade.pricePerUnit.toFixed(1)}</Text>
+                  <Text style={[styles.detailLabel, { color: colors.textTertiary }]}>Price</Text>
+                  <Text style={[styles.detailValue, { color: colors.text }]}>{trade.pricePerUnit.toFixed(1)}</Text>
                 </View>
                 <View style={styles.detailItem}>
-                  <Text style={styles.detailLabel}>Invested</Text>
-                  <Text style={styles.detailValue}>{trade.totalCost.toLocaleString()}</Text>
+                  <Text style={[styles.detailLabel, { color: colors.textTertiary }]}>Invested</Text>
+                  <Text style={[styles.detailValue, { color: colors.text }]}>{trade.totalCost.toLocaleString()}</Text>
                 </View>
                 {trade.payout !== undefined && (
                   <View style={styles.detailItem}>
-                    <Text style={styles.detailLabel}>Payout</Text>
-                    <Text
-                      style={[
-                        styles.detailValue,
-                        { color: trade.payout > 0 ? Colors.accent : Colors.liveRed },
-                      ]}
-                    >
+                    <Text style={[styles.detailLabel, { color: colors.textTertiary }]}>Payout</Text>
+                    <Text style={[styles.detailValue, { color: trade.payout > 0 ? colors.accent : colors.liveRed }]}>
                       {trade.payout.toLocaleString()}
                     </Text>
                   </View>
                 )}
               </View>
 
-              <Text style={styles.tradeTime}>
+              <Text style={[styles.tradeTime, { color: colors.textTertiary }]}>
                 {new Date(trade.placedAt).toLocaleString([], {
                   month: "short",
                   day: "numeric",
@@ -202,10 +190,8 @@ export default function PortfolioScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.offWhite,
   },
   header: {
-    backgroundColor: Colors.primary,
     paddingHorizontal: 20,
     paddingBottom: 16,
     flexDirection: "row",
@@ -215,7 +201,6 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 26,
     fontFamily: "Inter_700Bold",
-    color: Colors.white,
   },
   coinBadge: {
     flexDirection: "row",
@@ -230,7 +215,6 @@ const styles = StyleSheet.create({
   coinText: {
     fontSize: 14,
     fontFamily: "Inter_700Bold",
-    color: Colors.gold,
   },
   scrollView: {
     flex: 1,
@@ -246,7 +230,6 @@ const styles = StyleSheet.create({
   },
   statCard: {
     flex: 1,
-    backgroundColor: Colors.white,
     borderRadius: 14,
     padding: 14,
     alignItems: "center",
@@ -260,16 +243,13 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: 16,
     fontFamily: "Inter_700Bold",
-    color: Colors.gray800,
   },
   statLabel: {
     fontSize: 11,
     fontFamily: "Inter_400Regular",
-    color: Colors.gray400,
   },
   tabRow: {
     flexDirection: "row",
-    backgroundColor: Colors.gray100,
     borderRadius: 12,
     padding: 3,
     marginBottom: 16,
@@ -281,7 +261,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   tabActive: {
-    backgroundColor: Colors.white,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.08,
@@ -291,14 +270,8 @@ const styles = StyleSheet.create({
   tabText: {
     fontSize: 14,
     fontFamily: "Inter_500Medium",
-    color: Colors.gray500,
-  },
-  tabTextActive: {
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.primary,
   },
   tradeCard: {
-    backgroundColor: Colors.white,
     borderRadius: 14,
     padding: 16,
     marginBottom: 10,
@@ -319,22 +292,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
-  yesBadge: {
-    backgroundColor: "#E8F5E9",
-  },
-  noBadge: {
-    backgroundColor: "#FFEBEE",
-  },
   sideText: {
     fontSize: 12,
     fontFamily: "Inter_700Bold",
     letterSpacing: 0.5,
-  },
-  yesText: {
-    color: Colors.yesGreen,
-  },
-  noText: {
-    color: Colors.noRed,
   },
   wonBadge: {
     flexDirection: "row",
@@ -344,7 +305,6 @@ const styles = StyleSheet.create({
   wonText: {
     fontSize: 12,
     fontFamily: "Inter_600SemiBold",
-    color: Colors.accent,
   },
   lostBadge: {
     flexDirection: "row",
@@ -354,7 +314,6 @@ const styles = StyleSheet.create({
   lostText: {
     fontSize: 12,
     fontFamily: "Inter_600SemiBold",
-    color: Colors.liveRed,
   },
   activeBadge: {
     flexDirection: "row",
@@ -365,17 +324,14 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: Colors.blue,
   },
   activeText: {
     fontSize: 12,
     fontFamily: "Inter_500Medium",
-    color: Colors.blue,
   },
   tradeQuestion: {
     fontSize: 14,
     fontFamily: "Inter_600SemiBold",
-    color: Colors.gray800,
     marginBottom: 12,
     lineHeight: 20,
   },
@@ -390,17 +346,14 @@ const styles = StyleSheet.create({
   detailLabel: {
     fontSize: 11,
     fontFamily: "Inter_400Regular",
-    color: Colors.gray400,
   },
   detailValue: {
     fontSize: 14,
     fontFamily: "Inter_600SemiBold",
-    color: Colors.gray700,
   },
   tradeTime: {
     fontSize: 11,
     fontFamily: "Inter_400Regular",
-    color: Colors.gray400,
   },
   emptyState: {
     flex: 1,
@@ -412,12 +365,10 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 18,
     fontFamily: "Inter_600SemiBold",
-    color: Colors.gray600,
   },
   emptySubtitle: {
     fontSize: 14,
     fontFamily: "Inter_400Regular",
-    color: Colors.gray400,
     textAlign: "center",
     paddingHorizontal: 40,
   },

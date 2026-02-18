@@ -11,45 +11,47 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useApp } from "@/lib/app-context";
-import Colors from "@/constants/colors";
+import { useTheme } from "@/lib/theme-context";
 import { BatsmanScore, BowlerScore } from "@/lib/sample-data";
 
 type ScoreTab = "batting" | "bowling";
 
 function BatsmanRow({ batsman, isStriking }: { batsman: BatsmanScore; isStriking: boolean }) {
+  const { colors } = useTheme();
   const sr = batsman.balls > 0 ? ((batsman.runs / batsman.balls) * 100).toFixed(1) : "0.0";
   return (
-    <View style={[styles.playerRow, isStriking && styles.strikingRow]}>
+    <View style={[styles.playerRow, { borderBottomColor: colors.surfaceHover }, isStriking && { backgroundColor: colors.surfaceHover }]}>
       <View style={styles.playerNameCol}>
-        <Text style={[styles.playerName, batsman.isOut && styles.outName]}>
+        <Text style={[styles.playerName, { color: colors.text }, batsman.isOut && { color: colors.textTertiary }]}>
           {batsman.name}
           {isStriking && !batsman.isOut ? " *" : ""}
         </Text>
         {batsman.isOut && batsman.dismissal && (
-          <Text style={styles.dismissalText}>{batsman.dismissal}</Text>
+          <Text style={[styles.dismissalText, { color: colors.textTertiary }]}>{batsman.dismissal}</Text>
         )}
       </View>
-      <Text style={styles.statCell}>{batsman.runs}</Text>
-      <Text style={styles.statCell}>{batsman.balls}</Text>
-      <Text style={styles.statCell}>{batsman.fours}</Text>
-      <Text style={styles.statCell}>{batsman.sixes}</Text>
-      <Text style={styles.statCell}>{sr}</Text>
+      <Text style={[styles.statCell, { color: colors.text }]}>{batsman.runs}</Text>
+      <Text style={[styles.statCell, { color: colors.text }]}>{batsman.balls}</Text>
+      <Text style={[styles.statCell, { color: colors.text }]}>{batsman.fours}</Text>
+      <Text style={[styles.statCell, { color: colors.text }]}>{batsman.sixes}</Text>
+      <Text style={[styles.statCell, { color: colors.text }]}>{sr}</Text>
     </View>
   );
 }
 
 function BowlerRow({ bowler }: { bowler: BowlerScore }) {
+  const { colors } = useTheme();
   const econ = bowler.overs > 0 ? (bowler.runs / bowler.overs).toFixed(1) : "0.0";
   return (
-    <View style={styles.playerRow}>
+    <View style={[styles.playerRow, { borderBottomColor: colors.surfaceHover }]}>
       <View style={styles.playerNameCol}>
-        <Text style={styles.playerName}>{bowler.name}</Text>
+        <Text style={[styles.playerName, { color: colors.text }]}>{bowler.name}</Text>
       </View>
-      <Text style={styles.statCell}>{bowler.overs}</Text>
-      <Text style={styles.statCell}>{bowler.maidens}</Text>
-      <Text style={styles.statCell}>{bowler.runs}</Text>
-      <Text style={styles.statCell}>{bowler.wickets}</Text>
-      <Text style={styles.statCell}>{econ}</Text>
+      <Text style={[styles.statCell, { color: colors.text }]}>{bowler.overs}</Text>
+      <Text style={[styles.statCell, { color: colors.text }]}>{bowler.maidens}</Text>
+      <Text style={[styles.statCell, { color: colors.text }]}>{bowler.runs}</Text>
+      <Text style={[styles.statCell, { color: colors.text }]}>{bowler.wickets}</Text>
+      <Text style={[styles.statCell, { color: colors.text }]}>{econ}</Text>
     </View>
   );
 }
@@ -57,6 +59,7 @@ function BowlerRow({ bowler }: { bowler: BowlerScore }) {
 export default function MatchDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { matches, tradeOptions } = useApp();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const [selectedInnings, setSelectedInnings] = useState(0);
   const [scoreTab, setScoreTab] = useState<ScoreTab>("batting");
@@ -68,12 +71,12 @@ export default function MatchDetailScreen() {
 
   if (!match) {
     return (
-      <View style={styles.container}>
-        <View style={[styles.topBar, { paddingTop: (insets.top || webTopInset) + 8 }]}>
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <View style={[styles.topBar, { paddingTop: (insets.top || webTopInset) + 8, backgroundColor: colors.headerBg }]}>
           <Pressable onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={24} color={Colors.white} />
+            <Ionicons name="arrow-back" size={24} color={colors.white} />
           </Pressable>
-          <Text style={styles.topBarTitle}>Match Not Found</Text>
+          <Text style={[styles.topBarTitle, { color: colors.white }]}>Match Not Found</Text>
           <View style={{ width: 24 }} />
         </View>
       </View>
@@ -84,21 +87,21 @@ export default function MatchDetailScreen() {
   const isLive = match.status === "live";
 
   return (
-    <View style={styles.container}>
-      <View style={[styles.topBar, { paddingTop: (insets.top || webTopInset) + 8 }]}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <View style={[styles.topBar, { paddingTop: (insets.top || webTopInset) + 8, backgroundColor: colors.headerBg }]}>
         <Pressable onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={24} color={Colors.white} />
+          <Ionicons name="arrow-back" size={24} color={colors.white} />
         </Pressable>
         <View style={styles.topBarCenter}>
-          <Text style={styles.topBarTitle}>
+          <Text style={[styles.topBarTitle, { color: colors.white }]}>
             {match.teamA.shortName} vs {match.teamB.shortName}
           </Text>
-          <Text style={styles.topBarSubtitle}>{match.matchType}</Text>
+          <Text style={[styles.topBarSubtitle, { color: colors.textTertiary }]}>{match.matchType}</Text>
         </View>
         {isLive && (
           <View style={styles.topBarLive}>
-            <View style={styles.topBarLiveDot} />
-            <Text style={styles.topBarLiveText}>LIVE</Text>
+            <View style={[styles.topBarLiveDot, { backgroundColor: colors.liveRed }]} />
+            <Text style={[styles.topBarLiveText, { color: colors.liveRed }]}>LIVE</Text>
           </View>
         )}
         {!isLive && <View style={{ width: 50 }} />}
@@ -109,45 +112,47 @@ export default function MatchDetailScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingBottom: Platform.OS === "web" ? 34 : 40 }]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.scoreCard}>
-          <Text style={styles.venueText}>{match.venue}</Text>
-          {match.toss && <Text style={styles.tossText}>{match.toss}</Text>}
+        <View style={[styles.scoreCard, { backgroundColor: colors.cardBg }]}>
+          <Text style={[styles.venueText, { color: colors.textTertiary }]}>{match.venue}</Text>
+          {match.toss && <Text style={[styles.tossText, { color: colors.textSecondary }]}>{match.toss}</Text>}
 
           {match.innings.map((inn, idx) => (
             <View key={idx} style={styles.inningsScoreRow}>
               <View style={styles.teamInfoRow}>
-                <View style={[styles.teamCircle, idx === match.currentInnings - 1 && isLive && styles.teamCircleActive]}>
-                  <Text style={[styles.teamCircleText, idx === match.currentInnings - 1 && isLive && styles.teamCircleTextActive]}>
+                <View style={[styles.teamCircle, { backgroundColor: colors.inputBg }, idx === match.currentInnings - 1 && isLive && { backgroundColor: colors.primary }]}>
+                  <Text style={[styles.teamCircleText, { color: colors.textSecondary }, idx === match.currentInnings - 1 && isLive && { color: colors.white }]}>
                     {inn.team.shortName}
                   </Text>
                 </View>
-                <Text style={styles.inningsTeamName}>{inn.team.name}</Text>
+                <Text style={[styles.inningsTeamName, { color: colors.text }]}>{inn.team.name}</Text>
               </View>
               <View style={styles.inningsScoreInfo}>
-                <Text style={styles.inningsScore}>{inn.score}/{inn.wickets}</Text>
-                <Text style={styles.inningsOvers}>({inn.overs} ov)</Text>
+                <Text style={[styles.inningsScore, { color: colors.primary }]}>{inn.score}/{inn.wickets}</Text>
+                <Text style={[styles.inningsOvers, { color: colors.textTertiary }]}>({inn.overs} ov)</Text>
               </View>
             </View>
           ))}
 
           {isLive && match.recentBalls && (
-            <View style={styles.recentSection}>
-              <Text style={styles.recentLabel}>Recent</Text>
+            <View style={[styles.recentSection, { borderTopColor: colors.borderLight }]}>
+              <Text style={[styles.recentLabel, { color: colors.textSecondary }]}>Recent</Text>
               <View style={styles.recentBallsRow}>
                 {match.recentBalls.map((ball, i) => (
                   <View
                     key={i}
                     style={[
                       styles.recentBallCircle,
-                      ball === "W" && { backgroundColor: Colors.liveRed },
-                      ball === "4" && { backgroundColor: Colors.blue },
-                      ball === "6" && { backgroundColor: Colors.accent },
+                      { backgroundColor: colors.ballDefault },
+                      ball === "W" && { backgroundColor: colors.liveRed },
+                      ball === "4" && { backgroundColor: colors.blue },
+                      ball === "6" && { backgroundColor: colors.accent },
                     ]}
                   >
                     <Text
                       style={[
                         styles.recentBallText,
-                        (ball === "W" || ball === "4" || ball === "6") && { color: Colors.white },
+                        { color: colors.text },
+                        (ball === "W" || ball === "4" || ball === "6") && { color: colors.white },
                       ]}
                     >
                       {ball}
@@ -159,9 +164,9 @@ export default function MatchDetailScreen() {
           )}
 
           {match.result && (
-            <View style={styles.resultBanner}>
-              <Ionicons name="trophy" size={16} color={Colors.gold} />
-              <Text style={styles.resultBannerText}>{match.result}</Text>
+            <View style={[styles.resultBanner, { borderTopColor: colors.borderLight }]}>
+              <Ionicons name="trophy" size={16} color={colors.gold} />
+              <Text style={[styles.resultBannerText, { color: colors.accent }]}>{match.result}</Text>
             </View>
           )}
         </View>
@@ -169,14 +174,14 @@ export default function MatchDetailScreen() {
         {match.innings.length > 0 && (
           <>
             {match.innings.length > 1 && (
-              <View style={styles.inningsTabs}>
+              <View style={[styles.inningsTabs, { backgroundColor: colors.tabBg }]}>
                 {match.innings.map((inn, idx) => (
                   <Pressable
                     key={idx}
-                    style={[styles.inningsTab, selectedInnings === idx && styles.inningsTabActive]}
+                    style={[styles.inningsTab, selectedInnings === idx && [styles.inningsTabActive, { backgroundColor: colors.tabActiveBg }]]}
                     onPress={() => setSelectedInnings(idx)}
                   >
-                    <Text style={[styles.inningsTabText, selectedInnings === idx && styles.inningsTabTextActive]}>
+                    <Text style={[styles.inningsTabText, { color: colors.textSecondary }, selectedInnings === idx && { fontFamily: "Inter_600SemiBold", color: colors.primary }]}>
                       {inn.team.shortName} Innings
                     </Text>
                   </Pressable>
@@ -188,35 +193,35 @@ export default function MatchDetailScreen() {
               <>
                 <View style={styles.scoreTabs}>
                   <Pressable
-                    style={[styles.scoreTab, scoreTab === "batting" && styles.scoreTabActive]}
+                    style={[styles.scoreTab, { backgroundColor: colors.tabBg }, scoreTab === "batting" && { backgroundColor: colors.primary }]}
                     onPress={() => setScoreTab("batting")}
                   >
-                    <Text style={[styles.scoreTabText, scoreTab === "batting" && styles.scoreTabTextActive]}>
+                    <Text style={[styles.scoreTabText, { color: colors.textSecondary }, scoreTab === "batting" && { color: colors.white }]}>
                       Batting
                     </Text>
                   </Pressable>
                   <Pressable
-                    style={[styles.scoreTab, scoreTab === "bowling" && styles.scoreTabActive]}
+                    style={[styles.scoreTab, { backgroundColor: colors.tabBg }, scoreTab === "bowling" && { backgroundColor: colors.primary }]}
                     onPress={() => setScoreTab("bowling")}
                   >
-                    <Text style={[styles.scoreTabText, scoreTab === "bowling" && styles.scoreTabTextActive]}>
+                    <Text style={[styles.scoreTabText, { color: colors.textSecondary }, scoreTab === "bowling" && { color: colors.white }]}>
                       Bowling
                     </Text>
                   </Pressable>
                 </View>
 
-                <View style={styles.scorecardContainer}>
+                <View style={[styles.scorecardContainer, { backgroundColor: colors.cardBg }]}>
                   {scoreTab === "batting" ? (
                     <>
-                      <View style={styles.headerRow}>
+                      <View style={[styles.headerRow, { backgroundColor: colors.surfaceHover, borderBottomColor: colors.borderLight }]}>
                         <View style={styles.playerNameCol}>
-                          <Text style={styles.headerCell}>Batter</Text>
+                          <Text style={[styles.headerCell, { color: colors.textSecondary }]}>Batter</Text>
                         </View>
-                        <Text style={styles.headerCell}>R</Text>
-                        <Text style={styles.headerCell}>B</Text>
-                        <Text style={styles.headerCell}>4s</Text>
-                        <Text style={styles.headerCell}>6s</Text>
-                        <Text style={styles.headerCell}>SR</Text>
+                        <Text style={[styles.headerCell, { color: colors.textSecondary }]}>R</Text>
+                        <Text style={[styles.headerCell, { color: colors.textSecondary }]}>B</Text>
+                        <Text style={[styles.headerCell, { color: colors.textSecondary }]}>4s</Text>
+                        <Text style={[styles.headerCell, { color: colors.textSecondary }]}>6s</Text>
+                        <Text style={[styles.headerCell, { color: colors.textSecondary }]}>SR</Text>
                       </View>
                       {innings.batsmen.map((b, i) => (
                         <BatsmanRow
@@ -228,15 +233,15 @@ export default function MatchDetailScreen() {
                     </>
                   ) : (
                     <>
-                      <View style={styles.headerRow}>
+                      <View style={[styles.headerRow, { backgroundColor: colors.surfaceHover, borderBottomColor: colors.borderLight }]}>
                         <View style={styles.playerNameCol}>
-                          <Text style={styles.headerCell}>Bowler</Text>
+                          <Text style={[styles.headerCell, { color: colors.textSecondary }]}>Bowler</Text>
                         </View>
-                        <Text style={styles.headerCell}>O</Text>
-                        <Text style={styles.headerCell}>M</Text>
-                        <Text style={styles.headerCell}>R</Text>
-                        <Text style={styles.headerCell}>W</Text>
-                        <Text style={styles.headerCell}>ER</Text>
+                        <Text style={[styles.headerCell, { color: colors.textSecondary }]}>O</Text>
+                        <Text style={[styles.headerCell, { color: colors.textSecondary }]}>M</Text>
+                        <Text style={[styles.headerCell, { color: colors.textSecondary }]}>R</Text>
+                        <Text style={[styles.headerCell, { color: colors.textSecondary }]}>W</Text>
+                        <Text style={[styles.headerCell, { color: colors.textSecondary }]}>ER</Text>
                       </View>
                       {innings.bowlers.map((b, i) => (
                         <BowlerRow key={i} bowler={b} />
@@ -251,29 +256,29 @@ export default function MatchDetailScreen() {
 
         {matchTrades.length > 0 && (
           <View style={styles.tradesSection}>
-            <Text style={styles.tradesSectionTitle}>Trade on this match</Text>
+            <Text style={[styles.tradesSectionTitle, { color: colors.text }]}>Trade on this match</Text>
             {matchTrades.map((option) => (
               <Pressable
                 key={option.id}
-                style={({ pressed }) => [styles.miniTradeCard, pressed && { opacity: 0.95 }]}
+                style={({ pressed }) => [styles.miniTradeCard, { backgroundColor: colors.cardBg }, pressed && { opacity: 0.95 }]}
                 onPress={() => router.push({ pathname: "/trade/[id]", params: { id: option.id } })}
               >
                 <View style={styles.miniTradeHeader}>
-                  <View style={styles.miniCategoryBadge}>
-                    <Text style={styles.miniCategoryText}>{option.category}</Text>
+                  <View style={[styles.miniCategoryBadge, { backgroundColor: colors.yesBg }]}>
+                    <Text style={[styles.miniCategoryText, { color: colors.accentDark }]}>{option.category}</Text>
                   </View>
                 </View>
-                <Text style={styles.miniTradeQuestion}>{option.question}</Text>
+                <Text style={[styles.miniTradeQuestion, { color: colors.text }]}>{option.question}</Text>
                 <View style={styles.miniPriceRow}>
-                  <View style={[styles.miniPriceBtn, { backgroundColor: "#E8F5E9" }]}>
-                    <Text style={styles.miniPriceLabel}>Yes</Text>
-                    <Text style={[styles.miniPriceValue, { color: Colors.yesGreen }]}>
+                  <View style={[styles.miniPriceBtn, { backgroundColor: colors.yesBg }]}>
+                    <Text style={[styles.miniPriceLabel, { color: colors.textSecondary }]}>Yes</Text>
+                    <Text style={[styles.miniPriceValue, { color: colors.yesGreen }]}>
                       {option.yesPrice.toFixed(1)}
                     </Text>
                   </View>
-                  <View style={[styles.miniPriceBtn, { backgroundColor: "#FFEBEE" }]}>
-                    <Text style={styles.miniPriceLabel}>No</Text>
-                    <Text style={[styles.miniPriceValue, { color: Colors.noRed }]}>
+                  <View style={[styles.miniPriceBtn, { backgroundColor: colors.noBg }]}>
+                    <Text style={[styles.miniPriceLabel, { color: colors.textSecondary }]}>No</Text>
+                    <Text style={[styles.miniPriceValue, { color: colors.noRed }]}>
                       {option.noPrice.toFixed(1)}
                     </Text>
                   </View>
@@ -290,10 +295,8 @@ export default function MatchDetailScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.offWhite,
   },
   topBar: {
-    backgroundColor: Colors.primary,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -306,12 +309,10 @@ const styles = StyleSheet.create({
   topBarTitle: {
     fontSize: 17,
     fontFamily: "Inter_700Bold",
-    color: Colors.white,
   },
   topBarSubtitle: {
     fontSize: 12,
     fontFamily: "Inter_400Regular",
-    color: Colors.gray400,
     marginTop: 2,
   },
   topBarLive: {
@@ -327,12 +328,10 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: Colors.liveRed,
   },
   topBarLiveText: {
     fontSize: 10,
     fontFamily: "Inter_700Bold",
-    color: Colors.liveRed,
     letterSpacing: 0.5,
   },
   scrollView: {
@@ -343,7 +342,6 @@ const styles = StyleSheet.create({
     paddingTop: 16,
   },
   scoreCard: {
-    backgroundColor: Colors.white,
     borderRadius: 18,
     padding: 18,
     marginBottom: 16,
@@ -356,13 +354,11 @@ const styles = StyleSheet.create({
   venueText: {
     fontSize: 12,
     fontFamily: "Inter_400Regular",
-    color: Colors.gray400,
     marginBottom: 4,
   },
   tossText: {
     fontSize: 12,
     fontFamily: "Inter_500Medium",
-    color: Colors.gray500,
     marginBottom: 16,
   },
   inningsScoreRow: {
@@ -380,25 +376,16 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: Colors.gray100,
     justifyContent: "center",
     alignItems: "center",
-  },
-  teamCircleActive: {
-    backgroundColor: Colors.primary,
   },
   teamCircleText: {
     fontSize: 12,
     fontFamily: "Inter_700Bold",
-    color: Colors.gray600,
-  },
-  teamCircleTextActive: {
-    color: Colors.white,
   },
   inningsTeamName: {
     fontSize: 16,
     fontFamily: "Inter_600SemiBold",
-    color: Colors.gray800,
   },
   inningsScoreInfo: {
     alignItems: "flex-end",
@@ -406,23 +393,19 @@ const styles = StyleSheet.create({
   inningsScore: {
     fontSize: 22,
     fontFamily: "Inter_700Bold",
-    color: Colors.primary,
   },
   inningsOvers: {
     fontSize: 13,
     fontFamily: "Inter_400Regular",
-    color: Colors.gray400,
   },
   recentSection: {
     marginTop: 12,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: Colors.gray100,
   },
   recentLabel: {
     fontSize: 12,
     fontFamily: "Inter_600SemiBold",
-    color: Colors.gray500,
     marginBottom: 8,
   },
   recentBallsRow: {
@@ -434,20 +417,17 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: Colors.gray100,
     justifyContent: "center",
     alignItems: "center",
   },
   recentBallText: {
     fontSize: 11,
     fontFamily: "Inter_700Bold",
-    color: Colors.gray700,
   },
   resultBanner: {
     marginTop: 12,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: Colors.gray100,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -456,11 +436,9 @@ const styles = StyleSheet.create({
   resultBannerText: {
     fontSize: 14,
     fontFamily: "Inter_600SemiBold",
-    color: Colors.accent,
   },
   inningsTabs: {
     flexDirection: "row",
-    backgroundColor: Colors.gray100,
     borderRadius: 12,
     padding: 3,
     marginBottom: 12,
@@ -472,7 +450,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   inningsTabActive: {
-    backgroundColor: Colors.white,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.08,
@@ -482,11 +459,6 @@ const styles = StyleSheet.create({
   inningsTabText: {
     fontSize: 13,
     fontFamily: "Inter_500Medium",
-    color: Colors.gray500,
-  },
-  inningsTabTextActive: {
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.primary,
   },
   scoreTabs: {
     flexDirection: "row",
@@ -497,21 +469,12 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 16,
     borderRadius: 20,
-    backgroundColor: Colors.gray100,
-  },
-  scoreTabActive: {
-    backgroundColor: Colors.primary,
   },
   scoreTabText: {
     fontSize: 13,
     fontFamily: "Inter_500Medium",
-    color: Colors.gray500,
-  },
-  scoreTabTextActive: {
-    color: Colors.white,
   },
   scorecardContainer: {
-    backgroundColor: Colors.white,
     borderRadius: 14,
     overflow: "hidden",
     marginBottom: 20,
@@ -526,14 +489,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 10,
     paddingHorizontal: 14,
-    backgroundColor: Colors.gray50,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.gray100,
   },
   headerCell: {
     fontSize: 11,
     fontFamily: "Inter_600SemiBold",
-    color: Colors.gray500,
     width: 36,
     textAlign: "center",
     letterSpacing: 0.3,
@@ -544,10 +504,6 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.gray50,
-  },
-  strikingRow: {
-    backgroundColor: "#FAFFF5",
   },
   playerNameCol: {
     flex: 1,
@@ -556,21 +512,15 @@ const styles = StyleSheet.create({
   playerName: {
     fontSize: 13,
     fontFamily: "Inter_500Medium",
-    color: Colors.gray800,
-  },
-  outName: {
-    color: Colors.gray400,
   },
   dismissalText: {
     fontSize: 10,
     fontFamily: "Inter_400Regular",
-    color: Colors.gray400,
     marginTop: 2,
   },
   statCell: {
     fontSize: 13,
     fontFamily: "Inter_500Medium",
-    color: Colors.gray700,
     width: 36,
     textAlign: "center",
   },
@@ -580,11 +530,9 @@ const styles = StyleSheet.create({
   tradesSectionTitle: {
     fontSize: 17,
     fontFamily: "Inter_700Bold",
-    color: Colors.gray800,
     marginBottom: 12,
   },
   miniTradeCard: {
-    backgroundColor: Colors.white,
     borderRadius: 14,
     padding: 14,
     marginBottom: 10,
@@ -598,21 +546,18 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   miniCategoryBadge: {
-    backgroundColor: "#E8F5E9",
     borderRadius: 6,
     paddingHorizontal: 8,
     paddingVertical: 2,
-    alignSelf: "flex-start",
+    alignSelf: "flex-start" as const,
   },
   miniCategoryText: {
     fontSize: 10,
     fontFamily: "Inter_600SemiBold",
-    color: Colors.accentDark,
   },
   miniTradeQuestion: {
     fontSize: 14,
     fontFamily: "Inter_600SemiBold",
-    color: Colors.gray800,
     marginBottom: 10,
     lineHeight: 20,
   },
@@ -632,7 +577,6 @@ const styles = StyleSheet.create({
   miniPriceLabel: {
     fontSize: 12,
     fontFamily: "Inter_500Medium",
-    color: Colors.gray600,
   },
   miniPriceValue: {
     fontSize: 16,
