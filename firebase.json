@@ -1,0 +1,12 @@
+{
+  "auth": {
+    "providers": {
+      "anonymous": false,
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Match Trade Live",
+        "supportEmail": "yashchoudhari2080@gmail.com"
+      }
+    }
+  }
+}

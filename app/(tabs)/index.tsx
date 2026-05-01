@@ -1,558 +1,340 @@
-import React, { useState, useMemo } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  StyleSheet,
-  Text,
-  View,
-  ScrollView,
-  Pressable,
-  Platform,
-  RefreshControl,
+  View, Text, StyleSheet, FlatList, Pressable,
+  ActivityIndicator, RefreshControl, Animated, Easing,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { router } from "expo-router";
-import { useApp } from "@/lib/app-context";
-import { useTheme } from "@/lib/theme-context";
-import { Match } from "@/lib/sample-data";
+import { MaterialCommunityIcons, Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 
 type MatchFilter = "live" | "upcoming" | "completed";
 
-function MatchCard({ match }: { match: Match }) {
-  const { colors } = useTheme();
-  const isLive = match.status === "live";
-  const isUpcoming = match.status === "upcoming";
-  const currentInnings = match.innings[match.currentInnings - 1];
+const RAPID_API_KEY = process.env.EXPO_PUBLIC_RAPID_API_KEY || "555e6fae98msh51f85fb2f82f875p1efa67jsnc0c6e1c35d07";
+const CB_HOST = "cricket-api-free-data.p.rapidapi.com";
 
-  return (
-    <Pressable
-      style={({ pressed }) => [
-        styles.matchCard,
-        { backgroundColor: colors.cardBg, shadowColor: colors.text },
-        pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
-      ]}
-      onPress={() => router.push({ pathname: "/match/[id]", params: { id: match.id } })}
-    >
-      <View style={[styles.matchHeader, { borderBottomColor: colors.borderLight }]}>
-        <View style={styles.matchTypeRow}>
-          <Text style={[styles.matchType, { color: colors.textSecondary }]}>{match.matchType}</Text>
-          {isLive && (
-            <View style={[styles.liveBadge, { backgroundColor: colors.badgeLiveBg }]}>
-              <View style={[styles.liveDot, { backgroundColor: colors.liveRed }]} />
-              <Text style={[styles.liveText, { color: colors.liveRed }]}>LIVE</Text>
-            </View>
-          )}
-          {isUpcoming && (
-            <View style={[styles.upcomingBadge, { backgroundColor: colors.badgeUpcomingBg }]}>
-              <Text style={[styles.upcomingText, { color: colors.blue }]}>UPCOMING</Text>
-            </View>
-          )}
-          {match.status === "completed" && (
-            <View style={[styles.completedBadge, { backgroundColor: colors.badgeCompletedBg }]}>
-              <Text style={[styles.completedText, { color: colors.textSecondary }]}>COMPLETED</Text>
-            </View>
-          )}
-        </View>
-        <Text style={[styles.venue, { color: colors.textTertiary }]} numberOfLines={1}>{match.venue}</Text>
-      </View>
+// ─── Status helper ──────────────────────────────────────────────────────────
+function getMatchStatus(state: string): MatchFilter {
+  const s = (state || "").toLowerCase();
+  if (s === "in progress" || s.includes("innings break") || s.includes("live")) return "live";
+  if (s === "complete" || s === "completed" || s.includes("won") || s.includes("drawn") || s.includes("tied") || s.includes("no result")) return "completed";
+  return "upcoming";
+}
 
-      {isUpcoming ? (
-        <View style={styles.teamsContainer}>
-          <View style={styles.teamRow}>
-            <View style={styles.teamInfo}>
-              <View style={[styles.teamFlag, { backgroundColor: colors.inputBg }]}>
-                <Text style={[styles.flagText, { color: colors.textSecondary }]}>{match.teamA.shortName}</Text>
-              </View>
-              <Text style={[styles.teamName, { color: colors.text }]}>{match.teamA.name}</Text>
-            </View>
-            <Text style={[styles.vsText, { color: colors.textTertiary }]}>vs</Text>
-            <View style={[styles.teamInfo, { alignItems: "flex-end" as const }]}>
-              <View style={[styles.teamFlag, { backgroundColor: colors.inputBg }]}>
-                <Text style={[styles.flagText, { color: colors.textSecondary }]}>{match.teamB.shortName}</Text>
-              </View>
-              <Text style={[styles.teamName, { color: colors.text }]}>{match.teamB.name}</Text>
-            </View>
-          </View>
-          <Text style={[styles.startTime, { color: colors.blue }]}>
-            Starts at {new Date(match.startTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-          </Text>
-        </View>
-      ) : (
-        <View style={styles.teamsContainer}>
-          {match.innings.map((inn, idx) => (
-            <View key={idx} style={styles.inningsRow}>
-              <View style={styles.teamInfo}>
-                <View
-                  style={[
-                    styles.teamFlag,
-                    { backgroundColor: colors.inputBg },
-                    idx === match.currentInnings - 1 && isLive && { backgroundColor: colors.primary },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.flagText,
-                      { color: colors.textSecondary },
-                      idx === match.currentInnings - 1 && isLive && { color: colors.white },
-                    ]}
-                  >
-                    {inn.team.shortName}
-                  </Text>
-                </View>
-                <Text
-                  style={[
-                    styles.teamName,
-                    { color: colors.text },
-                    idx === match.currentInnings - 1 && isLive && { fontFamily: "Inter_700Bold", color: colors.accent },
-                  ]}
-                >
-                  {inn.team.name}
-                </Text>
-              </View>
-              <View style={styles.scoreInfo}>
-                <Text
-                  style={[
-                    styles.scoreText,
-                    { color: colors.text },
-                    idx === match.currentInnings - 1 && isLive && { color: colors.accent },
-                  ]}
-                >
-                  {inn.score}/{inn.wickets}
-                </Text>
-                <Text style={[styles.oversText, { color: colors.textTertiary }]}>({inn.overs} ov)</Text>
-              </View>
-            </View>
-          ))}
-
-          {isLive && currentInnings && (
-            <View style={[styles.rrRow, { borderTopColor: colors.borderLight }]}>
-              <Text style={[styles.rrText, { color: colors.accent }]}>CRR: {currentInnings.runRate.toFixed(2)}</Text>
-              {match.recentBalls && (
-                <View style={styles.recentBalls}>
-                  {match.recentBalls.slice(-6).map((ball, i) => (
-                    <View
-                      key={i}
-                      style={[
-                        styles.ballCircle,
-                        { backgroundColor: colors.ballDefault },
-                        ball === "W" && { backgroundColor: colors.liveRed },
-                        ball === "4" && { backgroundColor: colors.blue },
-                        ball === "6" && { backgroundColor: colors.accent },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.ballText,
-                          { color: colors.text },
-                          (ball === "W" || ball === "4" || ball === "6") && { color: colors.white },
-                        ]}
-                      >
-                        {ball}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-              )}
-            </View>
-          )}
-
-          {match.result && (
-            <Text style={[styles.resultText, { color: colors.accent, borderTopColor: colors.borderLight }]}>
-              {match.result}
-            </Text>
-          )}
-        </View>
-      )}
-    </Pressable>
-  );
+// ─── Score formatter ─────────────────────────────────────────────────────────
+function buildScore(inngs: any): string {
+  if (!inngs) return "";
+  return `${inngs.runs}/${inngs.wickets} (${inngs.overs})`;
 }
 
 export default function LiveScreen() {
-  const { matches } = useApp();
-  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
+
+  const [matches, setMatches] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [apiError, setApiError] = useState(false);
   const [activeFilter, setActiveFilter] = useState<MatchFilter>("live");
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const isFetchingRef = useRef(false);
+  const blinkAnim = useRef(new Animated.Value(0)).current;
 
-  const liveMatches = useMemo(() => matches.filter((m) => m.status === "live"), [matches]);
-  const upcomingMatches = useMemo(() => matches.filter((m) => m.status === "upcoming"), [matches]);
-  const completedMatches = useMemo(() => matches.filter((m) => m.status === "completed"), [matches]);
+  const fetchMatches = async (silent = false) => {
+    if (isFetchingRef.current) return;
+    isFetchingRef.current = true;
+    try {
+      if (!silent) setApiError(false);
 
-  const displayedMatches = useMemo(() => {
-    switch (activeFilter) {
-      case "live":
-        return liveMatches;
-      case "upcoming":
-        return upcomingMatches;
-      case "completed":
-        return completedMatches;
+      const liveRes = await fetch(`https://${CB_HOST}/cricket-schedule`, {
+        headers: { "x-rapidapi-key": RAPID_API_KEY, "x-rapidapi-host": CB_HOST },
+      });
+      const liveData = await liveRes.json();
+      
+      if (liveData?.message?.includes("exceeded the MONTHLY quota")) {
+          throw new Error("QUOTA_EXCEEDED");
+      }
+      if (!liveRes.ok) throw new Error("live fetch failed");
+
+      const allMatches: any[] = [];
+      const now = Date.now();
+
+      (liveData?.response?.schedules || []).forEach((sched: any) => {
+        (sched?.scheduleAdWrapper?.matchScheduleList || []).forEach((series: any) => {
+          (series?.matchInfo || []).forEach((mi: any) => {
+            const startDate = parseInt(mi.startDate, 10);
+            const endDate = parseInt(mi.endDate, 10);
+            
+            let status: MatchFilter = "upcoming";
+            if (now >= startDate && now <= endDate) {
+               status = "live";
+            } else if (now > endDate) {
+               status = "completed";
+            }
+
+            allMatches.push({
+              id: mi.matchId?.toString(),
+              status,
+              matchType: mi.matchFormat || mi.matchDesc || "Match",
+              venue: `${mi.venueInfo?.ground || ""}, ${mi.venueInfo?.city || ""}`.replace(/^,\s*/, "").replace(/,\s*$/, ""),
+              teamA: { shortName: mi.team1?.teamSName || mi.team1?.teamName || "T1", score: "" },
+              teamB: { shortName: mi.team2?.teamSName || mi.team2?.teamName || "T2", score: "" },
+              crr: "",
+              equation: mi.status || "",
+              winA: 50, winB: 50,
+              battingTeam: "",
+            });
+          });
+        });
+      });
+
+      if (allMatches.length > 0) {
+        setMatches(allMatches);
+        setLastUpdated(new Date());
+        if (!silent) setApiError(false);
+      } else {
+        if (!silent) setApiError(true);
+      }
+    } catch (err: any) {
+      if (err.message === "QUOTA_EXCEEDED") {
+         setApiError("QUOTA_EXCEEDED" as any);
+      } else if (!silent) {
+         setApiError(true);
+      }
+    } finally {
+      isFetchingRef.current = false;
+      setLoading(false);
+      setRefreshing(false);
     }
-  }, [activeFilter, liveMatches, upcomingMatches, completedMatches]);
+  };
 
-  const filterCounts = useMemo(
-    () => ({
-      live: liveMatches.length,
-      upcoming: upcomingMatches.length,
-      completed: completedMatches.length,
-    }),
-    [liveMatches, upcomingMatches, completedMatches]
-  );
+  useEffect(() => {
+    fetchMatches(false);
+    // Refresh scores every 5 seconds silently
+    const interval = setInterval(() => fetchMatches(true), 5000);
 
-  const onRefresh = React.useCallback(() => {
-    setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 1000);
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(blinkAnim, { toValue: 1, duration: 600, easing: Easing.linear, useNativeDriver: true }),
+        Animated.timing(blinkAnim, { toValue: 0, duration: 600, easing: Easing.linear, useNativeDriver: true }),
+      ])
+    ).start();
+
+    return () => clearInterval(interval);
   }, []);
 
-  const webTopInset = Platform.OS === "web" ? 67 : 0;
+  const filteredMatches = useMemo(() => matches.filter(m => m.status === activeFilter), [matches, activeFilter]);
+  const counts = useMemo(() => ({
+    live: matches.filter(m => m.status === "live").length,
+    upcoming: matches.filter(m => m.status === "upcoming").length,
+    completed: matches.filter(m => m.status === "completed").length,
+  }), [matches]);
 
-  const filters: { key: MatchFilter; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
-    { key: "live", label: "Live Now", icon: "radio-outline" },
-    { key: "upcoming", label: "Upcoming", icon: "time-outline" },
-    { key: "completed", label: "Completed", icon: "checkmark-circle-outline" },
-  ];
+  const renderMatch = ({ item }: any) => {
+    const isLive = item.status === "live";
+    const isCompleted = item.status === "completed";
+
+    // Parse score for display
+    const parseScore = (s: string) => {
+      if (!s) return { runs: "Yet to bat", overs: "" };
+      const m = s.match(/(.*?)\((.*?)\)/);
+      if (m) return { runs: m[1].trim(), overs: `(${m[2]})` };
+      return { runs: s, overs: "" };
+    };
+    const sA = parseScore(item.teamA.score);
+    const sB = parseScore(item.teamB.score);
+
+    return (
+      <Pressable
+        style={({ pressed }) => [styles.matchCard, pressed && { opacity: 0.85, transform: [{ scale: 0.99 }] }]}
+        onPress={() => router.push({ pathname: "/match/[id]", params: { id: item.id } })}
+      >
+        {/* Header Row */}
+        <View style={styles.cardHeader}>
+          <View style={styles.formatBadge}>
+            <Text style={styles.formatText}>{item.matchType}</Text>
+          </View>
+          {isLive && (
+            <View style={styles.liveBadge}>
+              <Animated.View style={[styles.liveDot, { opacity: blinkAnim.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) }]} />
+              <Text style={styles.liveText}>LIVE</Text>
+            </View>
+          )}
+          {isCompleted && (
+            <View style={[styles.liveBadge, { backgroundColor: "rgba(100,100,100,0.2)" }]}>
+              <Text style={[styles.liveText, { color: "#9CA3AF" }]}>DONE</Text>
+            </View>
+          )}
+        </View>
+
+        <Text style={styles.venue} numberOfLines={1}>{item.venue}</Text>
+
+        {/* Teams */}
+        <View style={styles.teamsContainer}>
+          {/* Team A */}
+          <View style={styles.teamRow}>
+            <View style={styles.teamLeft}>
+              <View style={[styles.flagCircle, { backgroundColor: "#1e3a5f" }]}>
+                <Text style={styles.flagText}>{item.teamA.shortName?.slice(0, 3)}</Text>
+              </View>
+              <Text style={styles.teamName}>{item.teamA.shortName}</Text>
+            </View>
+            <View style={styles.scoreRight}>
+              <Text style={[styles.scoreMain, !item.teamA.score && { color: "#4B5563", fontSize: 13 }]}>{sA.runs}</Text>
+              {sA.overs ? <Text style={styles.oversText}>{sA.overs}</Text> : null}
+            </View>
+          </View>
+
+          <View style={styles.vsDivider} />
+
+          {/* Team B */}
+          <View style={styles.teamRow}>
+            <View style={styles.teamLeft}>
+              <View style={[styles.flagCircle, { backgroundColor: "#3d1a1a" }]}>
+                <Text style={styles.flagText}>{item.teamB.shortName?.slice(0, 3)}</Text>
+              </View>
+              <Text style={styles.teamName}>{item.teamB.shortName}</Text>
+            </View>
+            <View style={styles.scoreRight}>
+              <Text style={[styles.scoreMain, !item.teamB.score && { color: "#4B5563", fontSize: 13 }]}>{sB.runs}</Text>
+              {sB.overs ? <Text style={styles.oversText}>{sB.overs}</Text> : null}
+            </View>
+          </View>
+        </View>
+
+        {/* Footer */}
+        {(item.equation || item.crr) && (
+          <View style={styles.cardFooter}>
+            {item.crr ? <Text style={styles.crrText}>CRR: {item.crr}</Text> : null}
+            {item.equation ? <Text style={styles.equationText} numberOfLines={1}>{item.equation}</Text> : null}
+          </View>
+        )}
+
+        {/* Trade CTA */}
+        <View style={styles.tradeCta}>
+          <Ionicons name="trending-up" size={14} color="#38BDF8" />
+          <Text style={styles.tradeCtaText}>Tap to Trade</Text>
+        </View>
+      </Pressable>
+    );
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.loader}>
+        <ActivityIndicator size="large" color="#38BDF8" />
+        <Text style={styles.loadingText}>Loading live matches...</Text>
+      </View>
+    );
+  }
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { backgroundColor: colors.headerBg, paddingTop: (insets.top || webTopInset) + 12 }]}>
-        <View>
-          <Text style={[styles.headerTitle, { color: colors.headerText }]}>Live Scores</Text>
-          <Text style={[styles.headerSubtitle, { color: colors.textTertiary }]}>Cricket matches worldwide</Text>
+    <View style={[styles.container, { paddingBottom: insets.bottom }]}>
+      {apiError === "QUOTA_EXCEEDED" ? (
+        <View style={[styles.apiBanner, { backgroundColor: "rgba(239,68,68,0.15)" }]}>
+          <Ionicons name="alert-circle" size={16} color="#ef4444" />
+          <Text style={[styles.apiBannerText, { color: "#ef4444" }]}>RapidAPI Quota Exceeded! Please update your API key in .env</Text>
         </View>
-        <View style={styles.headerRight}>
-          <MaterialCommunityIcons name="cricket" size={28} color={colors.accent} />
+      ) : apiError === true ? (
+        <View style={styles.apiBanner}>
+          <Ionicons name="warning" size={14} color="#FBBF24" />
+          <Text style={styles.apiBannerText}>API error — pull down to retry</Text>
         </View>
+      ) : null}
+
+      {/* Filter Bar */}
+      <View style={styles.filterBar}>
+        {(["live", "upcoming", "completed"] as MatchFilter[]).map(f => (
+          <Pressable
+            key={f}
+            style={[styles.filterTab, activeFilter === f && styles.activeTab]}
+            onPress={() => setActiveFilter(f)}
+          >
+            {f === "live" && activeFilter === f && (
+              <Animated.View style={[styles.liveDotSmall, { opacity: blinkAnim.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) }]} />
+            )}
+            <Text style={[styles.filterText, activeFilter === f && { color: "#fff" }]}>{f.toUpperCase()}</Text>
+            {counts[f] > 0 && (
+              <View style={[styles.filterCount, activeFilter === f && { backgroundColor: "rgba(255,255,255,0.3)" }]}>
+                <Text style={styles.filterCountText}>{counts[f]}</Text>
+              </View>
+            )}
+          </Pressable>
+        ))}
       </View>
 
-      <View style={[styles.filterBar, { backgroundColor: colors.headerBg }]}>
-        {filters.map((f) => {
-          const isActive = activeFilter === f.key;
-          return (
-            <Pressable
-              key={f.key}
-              style={[
-                styles.filterTab,
-                isActive && [styles.filterTabActive, { backgroundColor: colors.accent }],
-              ]}
-              onPress={() => setActiveFilter(f.key)}
-            >
-              {f.key === "live" && isActive && <View style={styles.filterLiveDot} />}
-              <Ionicons
-                name={f.icon}
-                size={14}
-                color={isActive ? colors.white : colors.textTertiary}
-              />
-              <Text
-                style={[
-                  styles.filterTabText,
-                  { color: colors.textTertiary },
-                  isActive && { color: colors.white },
-                ]}
-              >
-                {f.label}
-              </Text>
-              {filterCounts[f.key] > 0 && (
-                <View
-                  style={[
-                    styles.filterBadge,
-                    {
-                      backgroundColor: isActive ? "rgba(255,255,255,0.25)" : colors.tabBg,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.filterBadgeText,
-                      { color: isActive ? colors.white : colors.textSecondary },
-                    ]}
-                  >
-                    {filterCounts[f.key]}
-                  </Text>
-                </View>
-              )}
-            </Pressable>
-          );
-        })}
-      </View>
+      {lastUpdated && (
+        <Text style={styles.lastUpdatedText}>
+          🔄 {lastUpdated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+        </Text>
+      )}
 
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: 100 }]}
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />
-        }
-      >
-        {displayedMatches.length === 0 ? (
-          <View style={styles.emptyState}>
-            <Ionicons
-              name={
-                activeFilter === "live"
-                  ? "radio-outline"
-                  : activeFilter === "upcoming"
-                  ? "time-outline"
-                  : "checkmark-circle-outline"
-              }
-              size={48}
-              color={colors.textTertiary}
-            />
-            <Text style={[styles.emptyTitle, { color: colors.textSecondary }]}>
-              No {activeFilter === "live" ? "Live" : activeFilter === "upcoming" ? "Upcoming" : "Completed"} Matches
-            </Text>
-            <Text style={[styles.emptySubtitle, { color: colors.textTertiary }]}>
-              Check back later for updates
-            </Text>
-          </View>
-        ) : (
-          displayedMatches.map((match) => <MatchCard key={match.id} match={match} />)
-        )}
-      </ScrollView>
+      {filteredMatches.length === 0 ? (
+        <View style={styles.emptyState}>
+          <MaterialCommunityIcons name="cricket" size={52} color="#374151" />
+          <Text style={styles.emptyTitle}>No {activeFilter} matches</Text>
+          <Text style={styles.emptySubtitle}>
+            {activeFilter === "live" ? "No matches are live right now. Check back soon!" :
+             activeFilter === "upcoming" ? "No upcoming matches scheduled" : "No completed matches yet"}
+          </Text>
+          <Pressable style={styles.refreshBtn} onPress={() => fetchMatches(false)}>
+            <Ionicons name="refresh" size={16} color="#38BDF8" />
+            <Text style={styles.refreshBtnText}>Refresh</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <FlatList
+          data={filteredMatches}
+          keyExtractor={(item, index) => item.id + "-" + index}
+          renderItem={renderMatch}
+          contentContainerStyle={{ padding: 16, paddingBottom: 120 }}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchMatches(false); }} tintColor="#38BDF8" />}
+          showsVerticalScrollIndicator={false}
+        />
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  header: {
-    paddingHorizontal: 20,
-    paddingBottom: 12,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-end",
-  },
-  headerTitle: {
-    fontSize: 26,
-    fontFamily: "Inter_700Bold",
-  },
-  headerSubtitle: {
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-    marginTop: 2,
-  },
-  headerRight: {
-    marginBottom: 4,
-  },
-  filterBar: {
-    flexDirection: "row",
-    paddingHorizontal: 16,
-    paddingBottom: 14,
-    gap: 8,
-  },
-  filterTab: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 9,
-    paddingHorizontal: 6,
-    borderRadius: 12,
-    gap: 5,
-    backgroundColor: "transparent",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-  },
-  filterTabActive: {
-    borderColor: "transparent",
-  },
-  filterLiveDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
-    backgroundColor: "#FFFFFF",
-  },
-  filterTabText: {
-    fontSize: 12,
-    fontFamily: "Inter_600SemiBold",
-  },
-  filterBadge: {
-    borderRadius: 8,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    minWidth: 18,
-    alignItems: "center",
-  },
-  filterBadgeText: {
-    fontSize: 10,
-    fontFamily: "Inter_700Bold",
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
-  },
-  matchCard: {
-    borderRadius: 16,
-    marginBottom: 12,
-    overflow: "hidden",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  matchHeader: {
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 8,
-    borderBottomWidth: 1,
-  },
-  matchTypeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  matchType: {
-    fontSize: 12,
-    fontFamily: "Inter_600SemiBold",
-    letterSpacing: 0.5,
-  },
-  liveBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderRadius: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    gap: 4,
-  },
-  liveDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  liveText: {
-    fontSize: 10,
-    fontFamily: "Inter_700Bold",
-    letterSpacing: 0.5,
-  },
-  upcomingBadge: {
-    borderRadius: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  upcomingText: {
-    fontSize: 10,
-    fontFamily: "Inter_600SemiBold",
-    letterSpacing: 0.5,
-  },
-  completedBadge: {
-    borderRadius: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  completedText: {
-    fontSize: 10,
-    fontFamily: "Inter_600SemiBold",
-    letterSpacing: 0.5,
-  },
-  venue: {
-    fontSize: 11,
-    fontFamily: "Inter_400Regular",
-    marginTop: 4,
-  },
-  teamsContainer: {
-    padding: 16,
-  },
-  teamRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  inningsRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 10,
-  },
-  teamInfo: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  teamFlag: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  flagText: {
-    fontSize: 11,
-    fontFamily: "Inter_700Bold",
-  },
-  teamName: {
-    fontSize: 15,
-    fontFamily: "Inter_500Medium",
-  },
-  scoreInfo: {
-    alignItems: "flex-end",
-  },
-  scoreText: {
-    fontSize: 18,
-    fontFamily: "Inter_700Bold",
-  },
-  oversText: {
-    fontSize: 12,
-    fontFamily: "Inter_400Regular",
-  },
-  vsText: {
-    fontSize: 14,
-    fontFamily: "Inter_600SemiBold",
-  },
-  startTime: {
-    fontSize: 13,
-    fontFamily: "Inter_500Medium",
-    textAlign: "center",
-    marginTop: 12,
-  },
-  rrRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginTop: 8,
-    paddingTop: 10,
-    borderTopWidth: 1,
-  },
-  rrText: {
-    fontSize: 12,
-    fontFamily: "Inter_600SemiBold",
-  },
-  recentBalls: {
-    flexDirection: "row",
-    gap: 4,
-  },
-  ballCircle: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  ballText: {
-    fontSize: 10,
-    fontFamily: "Inter_700Bold",
-  },
-  resultText: {
-    fontSize: 13,
-    fontFamily: "Inter_600SemiBold",
-    marginTop: 8,
-    paddingTop: 10,
-    borderTopWidth: 1,
-  },
-  emptyState: {
-    justifyContent: "center",
-    alignItems: "center",
-    paddingTop: 80,
-    gap: 12,
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontFamily: "Inter_600SemiBold",
-  },
-  emptySubtitle: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-    textAlign: "center",
-    paddingHorizontal: 40,
-  },
+  container: { flex: 1, backgroundColor: "#0B1120" },
+  loader: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "#0B1120", gap: 12 },
+  loadingText: { color: "#6B7280", fontSize: 14 },
+  apiBanner: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(251,191,36,0.1)", paddingHorizontal: 16, paddingVertical: 8 },
+  apiBannerText: { color: "#FBBF24", fontSize: 12, flex: 1 },
+  filterBar: { flexDirection: "row", paddingHorizontal: 12, paddingVertical: 10, gap: 8 },
+  filterTab: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 8, paddingHorizontal: 8, borderRadius: 12, backgroundColor: "#1F2937", gap: 5 },
+  activeTab: { backgroundColor: "#0369a1" },
+  filterText: { color: "#9CA3AF", fontWeight: "600", fontSize: 12 },
+  filterCount: { backgroundColor: "#374151", borderRadius: 8, paddingHorizontal: 5, paddingVertical: 1, minWidth: 18, alignItems: "center" },
+  filterCountText: { color: "#fff", fontSize: 10, fontWeight: "700" },
+  liveDotSmall: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#ef4444" },
+  lastUpdatedText: { color: "#374151", fontSize: 11, textAlign: "center", marginTop: -4, marginBottom: 4 },
+  matchCard: { backgroundColor: "#111827", borderRadius: 18, marginBottom: 14, overflow: "hidden", borderWidth: 1, borderColor: "#1F2937" },
+  cardHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4 },
+  formatBadge: { backgroundColor: "#1F2937", paddingHorizontal: 10, paddingVertical: 3, borderRadius: 6 },
+  formatText: { color: "#9CA3AF", fontSize: 11, fontWeight: "600" },
+  liveBadge: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "rgba(239,68,68,0.15)", paddingHorizontal: 10, paddingVertical: 3, borderRadius: 6 },
+  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#ef4444" },
+  liveText: { color: "#ef4444", fontSize: 11, fontWeight: "700" },
+  venue: { color: "#4B5563", fontSize: 11, paddingHorizontal: 14, marginBottom: 6 },
+  teamsContainer: { paddingHorizontal: 14, paddingBottom: 4 },
+  teamRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 9 },
+  teamLeft: { flexDirection: "row", alignItems: "center", gap: 10 },
+  flagCircle: { width: 34, height: 34, borderRadius: 17, justifyContent: "center", alignItems: "center" },
+  flagText: { color: "#fff", fontSize: 9, fontWeight: "700" },
+  teamName: { color: "#E5E7EB", fontSize: 16, fontWeight: "600" },
+  scoreRight: { alignItems: "flex-end" },
+  scoreMain: { color: "#38BDF8", fontSize: 18, fontWeight: "700" },
+  oversText: { color: "#6B7280", fontSize: 11 },
+  vsDivider: { height: 1, backgroundColor: "#1F2937", marginVertical: 2 },
+  cardFooter: { paddingHorizontal: 14, paddingVertical: 8, backgroundColor: "rgba(255,255,255,0.02)", flexDirection: "row", gap: 12, alignItems: "center" },
+  crrText: { color: "#60A5FA", fontSize: 12, fontWeight: "600" },
+  equationText: { color: "#FBBF24", fontSize: 12, flex: 1 },
+  tradeCta: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 10, borderTopWidth: 1, borderTopColor: "#1F2937" },
+  tradeCtaText: { color: "#38BDF8", fontSize: 12, fontWeight: "600" },
+  emptyState: { flex: 1, justifyContent: "center", alignItems: "center", gap: 10, padding: 32 },
+  emptyTitle: { color: "#E5E7EB", fontSize: 18, fontWeight: "700" },
+  emptySubtitle: { color: "#6B7280", fontSize: 14, textAlign: "center" },
+  refreshBtn: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8, paddingHorizontal: 20, paddingVertical: 10, backgroundColor: "#1F2937", borderRadius: 10 },
+  refreshBtnText: { color: "#38BDF8", fontSize: 14, fontWeight: "600" },
 });

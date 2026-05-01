@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Modal } from "react-native";
 import {
   StyleSheet,
   Text,
@@ -15,6 +16,18 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useApp } from "@/lib/app-context";
 import { useTheme } from "@/lib/theme-context";
+import { auth } from '@/lib/firebase';
+import { GoogleAuthProvider, signInWithCredential, signInWithPopup } from 'firebase/auth';
+
+// Native Google Sign-in (only import on non-web platforms)
+let GoogleSignin: any = null;
+if (Platform.OS !== 'web') {
+  try {
+    GoogleSignin = require('@react-native-google-signin/google-signin').GoogleSignin;
+  } catch (e) {
+    console.log('GoogleSignin not available');
+  }
+}
 
 export default function ProfileScreen() {
   const { user, coins, userTrades, login, logout, earnCoins } = useApp();
@@ -23,6 +36,8 @@ export default function ProfileScreen() {
   const [username, setUsername] = useState("");
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [showAdReward, setShowAdReward] = useState(false);
+  const [showHowItWorks, setShowHowItWorks] = useState(false);
+  const [showAbout, setShowAbout] = useState(false);
 
   const webTopInset = Platform.OS === "web" ? 67 : 0;
 
@@ -36,6 +51,54 @@ export default function ProfileScreen() {
       }
     } catch (e) {
       Alert.alert("Error", "Failed to create account");
+    } finally {
+      setIsLoggingIn(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    setIsLoggingIn(true);
+    console.log("🔐 Google login started, platform:", Platform.OS);
+    try {
+      if (Platform.OS === 'web') {
+        // Web flow: Use Firebase's built-in popup
+        console.log("🌐 Using web popup flow...");
+        const provider = new GoogleAuthProvider();
+        provider.addScope('profile');
+        provider.addScope('email');
+        const result = await signInWithPopup(auth, provider);
+        console.log("✅ Web login success:", result.user.displayName);
+        await login(result.user.displayName || result.user.email || "GoogleUser");
+      } else {
+        // Native flow: Use GoogleSignin
+        if (!GoogleSignin) {
+          Alert.alert("Error", "Google Sign-In is not available. Please use web browser.");
+          return;
+        }
+        GoogleSignin.configure({
+          webClientId: '751069280842-oorjdd9am95m3tl26ilrk5ecb3dfnfaq.apps.googleusercontent.com', 
+        });
+        await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+        const userInfo = await GoogleSignin.signIn();
+        
+        if (userInfo.data && userInfo.data.idToken) {
+          const credential = GoogleAuthProvider.credential(userInfo.data.idToken);
+          const userCredential = await signInWithCredential(auth, credential);
+          await login(userCredential.user.displayName || "GoogleUser");
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        }
+      }
+    } catch (error: any) {
+      console.error("❌ Google login error:", error.code, error.message);
+      let msg = error.message || "Unknown error";
+      if (error.code === 'auth/popup-blocked') {
+        msg = "Popup blocked! Please allow popups for this site in your browser.";
+      } else if (error.code === 'auth/unauthorized-domain') {
+        msg = "This domain is not authorized. Add it in Firebase Console → Authentication → Settings → Authorized domains.";
+      } else if (error.code === 'auth/configuration-not-found') {
+        msg = "Firebase Auth not configured. Enable Google sign-in in Firebase Console.";
+      }
+      Alert.alert("Sign-in Error", msg);
     } finally {
       setIsLoggingIn(false);
     }
@@ -78,32 +141,20 @@ export default function ProfileScreen() {
           </View>
 
           <View style={styles.loginForm}>
-            <Text style={[styles.inputLabel, { color: colors.textTertiary }]}>Choose a username</Text>
-            <TextInput
-              style={[styles.input, { backgroundColor: colors.primaryLight, color: colors.headerText, borderColor: "rgba(255,255,255,0.1)" }]}
-              placeholder="Enter username"
-              placeholderTextColor={colors.textTertiary}
-              value={username}
-              onChangeText={setUsername}
-              autoCapitalize="none"
-              autoCorrect={false}
-              maxLength={20}
-            />
-
             <Pressable
               style={({ pressed }) => [
                 styles.loginButton,
-                { backgroundColor: colors.accent },
+                { backgroundColor: "#DB4437", paddingVertical: 18 },
                 pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
                 isLoggingIn && { opacity: 0.7 },
               ]}
-              onPress={handleLogin}
-              disabled={isLoggingIn || !username.trim()}
+              onPress={handleGoogleLogin}
+              disabled={isLoggingIn}
             >
-              <Text style={[styles.loginButtonText, { color: colors.white }]}>
-                {isLoggingIn ? "Creating Account..." : "Get Started"}
+              <Ionicons name="logo-google" size={24} color={colors.white} />
+              <Text style={[styles.loginButtonText, { color: colors.white, fontSize: 18 }]}>
+                {isLoggingIn ? "Signing in..." : "Get Started with Google"}
               </Text>
-              {!isLoggingIn && <Ionicons name="arrow-forward" size={20} color={colors.white} />}
             </Pressable>
 
             <View style={styles.bonusInfo}>
@@ -206,7 +257,10 @@ export default function ProfileScreen() {
             />
           </View>
 
-          <Pressable style={[styles.menuItem, { borderBottomColor: colors.borderLight }]}>
+          <Pressable
+            style={({ pressed }) => [styles.menuItem, { borderBottomColor: colors.borderLight }, pressed && { opacity: 0.7 }]}
+            onPress={() => setShowHowItWorks(true)}
+          >
             <View style={[styles.menuIcon, { backgroundColor: isDark ? "rgba(66,165,245,0.15)" : "#E3F2FD" }]}>
               <Ionicons name="help-circle-outline" size={20} color={colors.blue} />
             </View>
@@ -214,7 +268,10 @@ export default function ProfileScreen() {
             <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
           </Pressable>
 
-          <Pressable style={[styles.menuItem, { borderBottomColor: colors.borderLight }]}>
+          <Pressable
+            style={({ pressed }) => [styles.menuItem, { borderBottomColor: colors.borderLight }, pressed && { opacity: 0.7 }]}
+            onPress={() => setShowAbout(true)}
+          >
             <View style={[styles.menuIcon, { backgroundColor: isDark ? "rgba(255,179,0,0.15)" : "#FFF3E0" }]}>
               <Ionicons name="information-circle-outline" size={20} color={colors.gold} />
             </View>
@@ -222,7 +279,10 @@ export default function ProfileScreen() {
             <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
           </Pressable>
 
-          <Pressable style={[styles.menuItem, styles.menuItemLast]} onPress={handleLogout}>
+          <Pressable
+            style={({ pressed }) => [styles.menuItem, styles.menuItemLast, pressed && { opacity: 0.7 }]}
+            onPress={handleLogout}
+          >
             <View style={[styles.menuIcon, { backgroundColor: isDark ? "rgba(255,82,82,0.15)" : "#FFEBEE" }]}>
               <Ionicons name="log-out-outline" size={20} color={colors.liveRed} />
             </View>
@@ -231,6 +291,77 @@ export default function ProfileScreen() {
           </Pressable>
         </View>
       </ScrollView>
+
+      {/* HOW IT WORKS MODAL */}
+      <Modal visible={showHowItWorks} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setShowHowItWorks(false)}>
+        <View style={[styles.modalContainer, { backgroundColor: colors.background }]}>
+          <View style={[styles.modalHeader, { backgroundColor: colors.headerBg }]}>
+            <Text style={[styles.modalTitle, { color: colors.headerText }]}>How It Works</Text>
+            <Pressable onPress={() => setShowHowItWorks(false)} style={styles.modalClose}>
+              <Ionicons name="close" size={24} color={colors.textTertiary} />
+            </Pressable>
+          </View>
+          <ScrollView contentContainerStyle={styles.modalContent}>
+            {[
+              { icon: "eye-outline", color: "#38BDF8", title: "1. Watch Live Matches", desc: "Browse live, upcoming, and completed cricket matches from around the world in real-time." },
+              { icon: "bulb-outline", color: "#FBBF24", title: "2. Predict Outcomes", desc: "Pick trading questions like 'Will India score 180+?' and trade Yes or No based on your prediction." },
+              { icon: "cash-outline", color: "#22c55e", title: "3. Place Trades", desc: "Bet virtual coins on your prediction. The price changes as the match progresses." },
+              { icon: "trophy-outline", color: "#f97316", title: "4. Win Coins", desc: "If your prediction is correct, you win coins! All coins are virtual and for fun only." },
+              { icon: "repeat-outline", color: "#a855f7", title: "5. Earn More", desc: "Watch ads to earn bonus coins. The more coins you have, the bigger trades you can place!" },
+            ].map((step, i) => (
+              <View key={i} style={[styles.stepCard, { backgroundColor: colors.cardBg }]}>
+                <View style={[styles.stepIconCircle, { backgroundColor: step.color + "20" }]}>
+                  <Ionicons name={step.icon as any} size={26} color={step.color} />
+                </View>
+                <View style={styles.stepContent}>
+                  <Text style={[styles.stepTitle, { color: colors.text }]}>{step.title}</Text>
+                  <Text style={[styles.stepDesc, { color: colors.textTertiary }]}>{step.desc}</Text>
+                </View>
+              </View>
+            ))}
+            <View style={[styles.noteCard, { backgroundColor: colors.cardBg, borderColor: colors.gold }]}>
+              <Ionicons name="warning-outline" size={20} color={colors.gold} />
+              <Text style={[styles.noteText, { color: colors.textTertiary }]}>CrickTrade uses only virtual coins. No real money is involved. It's purely for entertainment and prediction practice!</Text>
+            </View>
+          </ScrollView>
+        </View>
+      </Modal>
+
+      {/* ABOUT MODAL */}
+      <Modal visible={showAbout} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setShowAbout(false)}>
+        <View style={[styles.modalContainer, { backgroundColor: colors.background }]}>
+          <View style={[styles.modalHeader, { backgroundColor: colors.headerBg }]}>
+            <Text style={[styles.modalTitle, { color: colors.headerText }]}>About CrickTrade</Text>
+            <Pressable onPress={() => setShowAbout(false)} style={styles.modalClose}>
+              <Ionicons name="close" size={24} color={colors.textTertiary} />
+            </Pressable>
+          </View>
+          <ScrollView contentContainerStyle={styles.modalContent}>
+            <View style={styles.aboutHero}>
+              <View style={[styles.aboutLogoCircle, { backgroundColor: colors.accent }]}>
+                <MaterialCommunityIcons name="cricket" size={48} color={colors.white} />
+              </View>
+              <Text style={[styles.aboutAppName, { color: colors.text }]}>CrickTrade</Text>
+              <Text style={[styles.aboutVersion, { color: colors.textTertiary }]}>Version 1.0.0</Text>
+              <Text style={[styles.aboutTagline, { color: colors.textSecondary }]}>Your Virtual Cricket Trading Platform</Text>
+            </View>
+            <View style={[styles.aboutCard, { backgroundColor: colors.cardBg }]}>
+              <Text style={[styles.aboutCardTitle, { color: colors.text }]}>What is CrickTrade?</Text>
+              <Text style={[styles.aboutCardText, { color: colors.textTertiary }]}>CrickTrade is a virtual cricket prediction game where you can trade on match outcomes using virtual coins. Follow live matches, make predictions, and compete with your own high scores!</Text>
+            </View>
+            <View style={[styles.aboutCard, { backgroundColor: colors.cardBg }]}>
+              <Text style={[styles.aboutCardTitle, { color: colors.text }]}>Key Features</Text>
+              {["📺 Live match scores & updates", "💰 1,00,000 virtual coins on signup", "🏆 Trade on match outcomes", "📊 Track your trading portfolio", "🌙 Dark & light mode support", "🎁 Earn coins by watching ads"].map((f, i) => (
+                <Text key={i} style={[styles.featureItem, { color: colors.textTertiary }]}>{f}</Text>
+              ))}
+            </View>
+            <View style={[styles.aboutCard, { backgroundColor: colors.cardBg }]}>
+              <Text style={[styles.aboutCardTitle, { color: colors.text }]}>Disclaimer</Text>
+              <Text style={[styles.aboutCardText, { color: colors.textTertiary }]}>CrickTrade is purely for entertainment. All coins are virtual with no real monetary value. No real gambling or betting takes place on this platform.</Text>
+            </View>
+          </ScrollView>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -450,4 +581,66 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: "Inter_500Medium",
   },
+  // Modal styles
+  modalContainer: { flex: 1 },
+  modalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 16,
+  },
+  modalTitle: { fontSize: 22, fontFamily: "Inter_700Bold" },
+  modalClose: { padding: 4 },
+  modalContent: { padding: 20, gap: 14 },
+  stepCard: {
+    flexDirection: "row",
+    gap: 14,
+    padding: 16,
+    borderRadius: 14,
+    alignItems: "flex-start",
+  },
+  stepIconCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    justifyContent: "center",
+    alignItems: "center",
+    flexShrink: 0,
+  },
+  stepContent: { flex: 1, gap: 4 },
+  stepTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  stepDesc: { fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 20 },
+  noteCard: {
+    flexDirection: "row",
+    gap: 10,
+    padding: 16,
+    borderRadius: 14,
+    borderWidth: 1,
+    alignItems: "flex-start",
+    marginTop: 4,
+  },
+  noteText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 20 },
+  aboutHero: { alignItems: "center", gap: 8, paddingVertical: 20 },
+  aboutLogoCircle: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 8,
+  },
+  aboutAppName: { fontSize: 28, fontFamily: "Inter_700Bold" },
+  aboutVersion: { fontSize: 13, fontFamily: "Inter_400Regular" },
+  aboutTagline: { fontSize: 15, fontFamily: "Inter_400Regular", textAlign: "center" },
+  aboutCard: {
+    padding: 18,
+    borderRadius: 14,
+    gap: 10,
+  },
+  aboutCardTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
+  aboutCardText: { fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 22 },
+  featureItem: { fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 26 },
 });
+

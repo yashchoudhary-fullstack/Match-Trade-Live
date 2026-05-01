@@ -14,10 +14,6 @@ function NativeTabLayout() {
         <Icon sf={{ default: "sportscourt", selected: "sportscourt.fill" }} />
         <Label>Live</Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="trade">
-        <Icon sf={{ default: "chart.line.uptrend.xyaxis", selected: "chart.line.uptrend.xyaxis" }} />
-        <Label>Trade</Label>
-      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="portfolio">
         <Icon sf={{ default: "briefcase", selected: "briefcase.fill" }} />
         <Label>Portfolio</Label>
@@ -76,12 +72,7 @@ function ClassicTabLayout() {
       />
       <Tabs.Screen
         name="trade"
-        options={{
-          title: "Trade",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="trending-up-outline" size={size} color={color} />
-          ),
-        }}
+        options={{ href: null }}
       />
       <Tabs.Screen
         name="portfolio"
